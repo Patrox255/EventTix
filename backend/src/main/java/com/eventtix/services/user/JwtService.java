@@ -2,48 +2,64 @@ package com.eventtix.services.user;
 
 import com.eventtix.entities.user.AuthUserDetails;
 import com.eventtix.entities.user.RefreshToken;
+import com.eventtix.exceptions.user.UserNotFoundException;
 import com.eventtix.repositories.RefreshTokenRepository;
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
+import com.eventtix.repositories.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import javax.crypto.SecretKey;
-import java.util.Date;
 
 @Service
 public class JwtService {
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserRepository userRepository;
     @Value("${spring.jwt.secret}")
     private String secretKey;
 
-    @Value("${spring.jwt.accessTokenExpiration}")
+    @Value("${spring.jwt.accessToken.expiration}")
     private int accessTokenExpiration;
 
-    @Value("${spring.jwt.refreshTokenExpiration}")
+    @Value("${spring.jwt.refreshToken.expiration}")
     private int refreshTokenExpiration;
 
-    public JwtService(RefreshTokenRepository refreshTokenRepository) {
+    public JwtService(RefreshTokenRepository refreshTokenRepository, UserRepository userRepository) {
         this.refreshTokenRepository = refreshTokenRepository;
+        this.userRepository = userRepository;
     }
 
     public JwtToken generateAccessToken(AuthUserDetails authUserDetails) {
-        return new JwtToken(authUserDetails, accessTokenExpiration * 1000, generateSecretKey());
+        return new JwtToken(authUserDetails, accessTokenExpiration * 1000, secretKey);
     }
 
-    private SecretKey generateSecretKey() {
-        return Keys.hmacShaKeyFor(secretKey.getBytes());
+    @Transactional
+    public JwtToken generateAndSaveInDbRefreshToken(AuthUserDetails authUserDetails, String userAgent) {
+        var token = new JwtToken(authUserDetails, refreshTokenExpiration * 1000, secretKey);
+        refreshTokenRepository.updateRevokedByUserIdAndUserAgent(true, authUserDetails.getId(), userAgent);
+
+        saveRefreshToken(token,  userAgent);
+        return token;
     }
 
-    public JwtToken generateRefreshToken(AuthUserDetails authUserDetails) {
-        return new JwtToken(authUserDetails, refreshTokenExpiration * 1000, generateSecretKey());
-    }
-
-    public void saveRefreshToken(JwtToken refreshToken) {
+    public void saveRefreshToken(JwtToken refreshToken, String userAgent) {
+        // This exception should never be thrown, because the user should be authenticated before generating a refresh token, which
+        // means that the user should exist in the database. The other case is when the user has just been registered also
+        // makes sure that the user is saved in the database before generating a refresh token.
+        var user = userRepository.findById(refreshToken.getUserId()).orElseThrow(UserNotFoundException::new);
         RefreshToken refreshTokenEntity = RefreshToken.builder()
-                        .token(refreshToken.toString())
-                .expiryDate(refreshToken.)
-                                        .
-        refreshTokenRepository.save()
+                .token(refreshToken.toString())
+                .expiryDate(refreshToken.getExpirationDate())
+                .userAgent(userAgent)
+                .user(user)
+                .build();
+        refreshTokenRepository.save(refreshTokenEntity);
+    }
+
+    public JwtRefreshTokenValidationData parseAndValidateRefreshToken(String refreshTokenStr) {
+        var refreshToken = new JwtToken(refreshTokenStr, secretKey);
+        if (!refreshToken.isValidAndNotExpired() || !refreshTokenRepository.existsValidRefreshToken(refreshTokenStr)) {
+            return new JwtRefreshTokenValidationData(refreshToken, false);
+        }
+
+        return new JwtRefreshTokenValidationData(refreshToken, true);
     }
 }

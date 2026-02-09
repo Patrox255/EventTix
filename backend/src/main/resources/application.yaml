@@ -9,7 +9,13 @@ spring:
     show-sql: true
   jwt:
     secret: ${JWT_SECRET}
-    accessTokenExpiration: 900 # 15 mins
-    refreshTokenExpiration: 604800 # 7 days
+    refreshToken:
+      expiration: 604800 # 7 days
+      cookie: refreshToken
+    accessToken:
+      expiration: 900 # 15 mins
+  frontend:
+    url: http://localhost:5173
+
 
 

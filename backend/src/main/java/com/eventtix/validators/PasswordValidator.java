@@ -21,7 +21,7 @@ public class PasswordValidator implements ConstraintValidator<Password, String>
              boolean hasDigit = password.chars().anyMatch(Character::isDigit);
              boolean hasSpecialChar = password.matches(".*\\W.*");
 
-             if (!isEmpty) {
+             if (isEmpty) {
                  ValidatorHelper.addViolation(constraintValidatorContext, "Password cannot be empty");
              } else if (!isAtLeast8Chars) {
                  ValidatorHelper.addViolation(constraintValidatorContext, "Password must be at least 8 characters long");

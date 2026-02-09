@@ -31,3 +31,6 @@ backend/!**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
+
+backend/.env
+frontend/node_modules/**

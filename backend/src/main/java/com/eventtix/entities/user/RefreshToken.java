@@ -34,6 +34,10 @@ public class RefreshToken {
     private Instant expiryDate;
 
     @Column(name = "revoked")
-    private Boolean revoked;
+    @Builder.Default
+    private boolean revoked = false;
+
+    @Column(name="device_info")
+    private String userAgent;
 
 }

@@ -14,36 +14,47 @@ import java.time.Instant;
 import java.util.Date;
 
 public class JwtToken {
-    private final Claims claims;
+    private Claims claims;
+    private Instant expirationDate;
+
     private final String token;
     private final SecretKey secretKey;
-    private final Instant expirationDate;
 
-    public JwtToken(AuthUserDetails authUserDetails, int expirationInMillis, SecretKey secretKey) {
+    public JwtToken(AuthUserDetails authUserDetails, int expirationInMillis, String secret) {
         this.claims = Jwts.claims()
+                .add("sub", authUserDetails.getId().toString())
                 .add("username", authUserDetails.getUsername())
                 .add("email", authUserDetails.getEmail())
                 .add("role", authUserDetails.getRole().name())
                 .build();
         expirationDate = Instant.now().plusMillis(expirationInMillis);
+        this.secretKey = generateSecretKey(secret);
         JwtBuilder jwtBuilder = Jwts.builder()
-                .subject(authUserDetails.getId().toString())
                 .claims(this.claims)
                 .issuedAt(new Date())
                 .expiration(Date.from(expirationDate))
                 .signWith(secretKey);
         this.token = jwtBuilder.compact();
-        this.secretKey = secretKey;
     }
 
-    public JwtToken(String token, SecretKey secretKey) {
-        this.token = token;
-        this.secretKey = secretKey;
-        this.claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    private static SecretKey generateSecretKey(String secret) {
+        return Keys.hmacShaKeyFor(secret.getBytes());
+    }
+
+    public JwtToken(String token, String secret) {
+            this.token = token;
+            this.secretKey = generateSecretKey(secret);
+        try {
+            this.claims = Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            this.expirationDate = this.claims.getExpiration().toInstant();
+        } catch (Exception e) {
+            this.claims = null;
+            this.expirationDate = null;
+        }
     }
 
     public String getUsername() {
@@ -58,12 +69,23 @@ public class JwtToken {
         return RoleEnum.valueOf(claims.get("role", String.class));
     }
 
-    public Long getUserId() {
-        return Long.parseLong(claims.getSubject());
+    public Integer getUserId() {
+        return Integer.valueOf(claims.getSubject());
+    }
+
+    public Instant getExpirationDate() {
+        return expirationDate;
     }
 
     @Override
     public String toString() {
         return token;
+    }
+
+    public boolean isValidAndNotExpired() {
+        if (claims == null || expirationDate == null) {
+            return false;
+        }
+        return Instant.now().isBefore(expirationDate);
     }
 }

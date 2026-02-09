@@ -8,6 +8,8 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.util.Collection;
+
 @Getter
 @Setter
 @Entity
@@ -33,5 +35,4 @@ public class User {
 
     @OneToOne(mappedBy = "user")
     private UserProfile userProfile;
-
 }

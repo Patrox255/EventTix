@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class LoginUserRequest {
     @NotBlank(message = "Username is required")
-    private String name;
+    private String username;
 
     @Password
     private String password;

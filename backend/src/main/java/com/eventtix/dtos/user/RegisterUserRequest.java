@@ -14,7 +14,7 @@ import java.io.Serializable;
 public class RegisterUserRequest {
     @NotBlank(message = "Username is required")
     @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "Username can only contain letters, numbers, and underscores")
-    private String name;
+    private String username;
 
     @Password
     private String password;
