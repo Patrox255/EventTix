@@ -1,0 +1,19 @@
+package com.eventtix.dtos.location;
+
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+public class LocationDto {
+    private UUID id;
+    private String name;
+    private String city;
+    private String address;
+    private String postalCode;
+    private Double latitude;
+    private Double longitude;
+    private List<UUID> relatedEventsIds = new ArrayList<>();
+}

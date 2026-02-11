@@ -16,6 +16,8 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -30,6 +32,15 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RoleRepository roleRepository;
+
+    public static AuthUserDetails getAuthUserDetails() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return (AuthUserDetails)authentication.getPrincipal();
+    }
+
+    public User getCurrentUser() {
+        return userRepository.findById(getAuthUserDetails().getId()).orElse(null);
+    }
 
     @Transactional
     public RegisterUserResult registerUser(RegisterUserRequest registerUserRequest, String userAgent) {
@@ -62,6 +73,8 @@ public class UserService implements UserDetailsService {
 
     public String getNewAccessToken(String refreshToken) {
         var data = jwtService.parseAndValidateRefreshToken(refreshToken);
+        if (!data.isValid())
+            throw new InvalidRefreshTokenException();
 
         var userDetails = userMapper.toAuthUserDetails(userRepository.findById(data.getRefreshToken().getUserId()).orElseThrow());
         var accessToken = jwtService.generateAccessToken(userDetails);

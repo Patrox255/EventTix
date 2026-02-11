@@ -62,4 +62,33 @@ public class JwtService {
 
         return new JwtRefreshTokenValidationData(refreshToken, true);
     }
+
+    public RefreshToken tryGetValidRefreshTokenEntity(String refreshTokenStr) {
+        return refreshTokenRepository.getValidRefreshTokenByString(refreshTokenStr).orElse(null);
+    }
+
+    @Transactional
+    public JwtInvalidateRefreshTokenOutput invalidateRefreshToken(String refreshTokenStr) {
+        var refreshTokenEntity = tryGetValidRefreshTokenEntity(refreshTokenStr);
+        var refreshTokenObj = new JwtToken(refreshTokenStr, secretKey);
+        if  (refreshTokenEntity == null)
+            return JwtInvalidateRefreshTokenOutput.builder()
+                    .isValid(false)
+                    .refreshTokenEntity(null)
+                    .refreshToken(refreshTokenObj)
+                    .hasBeenInvalidated(false)
+                    .build();
+
+
+        refreshTokenEntity.setRevoked(true);
+        refreshTokenRepository.save(refreshTokenEntity);
+        return JwtInvalidateRefreshTokenOutput.builder()
+                .isValid(true)
+                .refreshToken(refreshTokenObj)
+                .refreshTokenEntity(refreshTokenEntity)
+                .hasBeenInvalidated(true)
+                .build();
+
+
+    }
 }

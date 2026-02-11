@@ -16,6 +16,9 @@ spring:
       expiration: 900 # 15 mins
   frontend:
     url: http://localhost:5173
+  geometry:
+    srid: 4326
+    overlappingLocationsDistance: 50 # in meters, used to determine if two locations are considered overlapping
 
 
 

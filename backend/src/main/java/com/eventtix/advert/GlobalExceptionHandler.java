@@ -19,7 +19,7 @@ import java.util.Map;
 @ControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, List<String>>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ErrorDto> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, List<String>> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach((fieldError) -> {
             String fieldName = fieldError.getField();
@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
                 errors.put(fieldName, new ArrayList<>(List.of(errorMessage)));
             }
         });
-        return ResponseEntity.badRequest().body(errors);
+        return ResponseEntity.badRequest().body(new ErrorDto(null, errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

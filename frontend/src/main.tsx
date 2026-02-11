@@ -25,13 +25,13 @@ export const router = createBrowserRouter([
 export const client = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider defaultTheme="dark" storageKey="eventtix-ui-theme">
-    <Provider store={store}>
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router}>
-          <StrictMode></StrictMode>
-        </RouterProvider>
-      </QueryClientProvider>
-    </Provider>
-  </ThemeProvider>,
+  <StrictMode>
+    <ThemeProvider defaultTheme="dark" storageKey="eventtix-ui-theme">
+      <Provider store={store}>
+        <QueryClientProvider client={client}>
+          <RouterProvider router={router}></RouterProvider>
+        </QueryClientProvider>
+      </Provider>
+    </ThemeProvider>
+  </StrictMode>,
 );

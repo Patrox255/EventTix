@@ -7,8 +7,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import javax.swing.text.html.Option;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     @Modifying
@@ -22,4 +24,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             "AND r.revoked = false " +
             "AND r.expiryDate > CURRENT_TIMESTAMP")
     boolean existsValidRefreshToken(String token);
+    @Query("SELECT r FROM RefreshToken r WHERE r.token = :token " +
+            "AND r.revoked = false " +
+            "AND r.expiryDate > CURRENT_TIMESTAMP")
+    Optional<RefreshToken> getValidRefreshTokenByString(String token);
 }

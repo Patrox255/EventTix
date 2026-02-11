@@ -1,8 +1,12 @@
 package com.eventtix.config;
 
+import com.eventtix.dtos.ErrorDto;
 import com.eventtix.filters.CsrfCookieFilter;
 import com.eventtix.filters.JwtAuthenticationFilter;
+import com.eventtix.services.user.RefreshTokenInvalidationLogoutHandler;
 import com.eventtix.services.user.UserService;
+import com.eventtix.util.CookieManager;
+import jakarta.servlet.http.Cookie;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -28,6 +33,7 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -41,15 +47,16 @@ public class SecurityConfig {
 
     @Value("${spring.frontend.url}")
     private String frontendUrl;
+    @Value("${spring.jwt.refreshToken.cookie}")
+    private String refreshTokenCookieName;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter, CsrfCookieFilter csrfCookieFilter) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter, CsrfCookieFilter csrfCookieFilter, RefreshTokenInvalidationLogoutHandler refreshTokenInvalidationLogoutHandler, ObjectMapper objectMapper) {
         http
             .cors(c->c.configurationSource(corsConfigurationSource()))
             .sessionManagement(c-> {
                 c.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
             })
-//            .csrf(AbstractHttpConfigurer::disable)
                 .csrf(c-> {
                         c
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -60,6 +67,15 @@ public class SecurityConfig {
                 httpSecurityCustomizers.forEach(customizer -> customizer.customize(c));
                 c.anyRequest().authenticated();
             })
+                .logout(logout -> logout
+                        .logoutUrl("/users/refresh-token/logout")
+                        .addLogoutHandler(refreshTokenInvalidationLogoutHandler)
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            var cookie = CookieManager.createRefreshTokenCookie(null, 0, refreshTokenCookieName);
+                            response.addCookie(cookie);
+                            response.setStatus(HttpStatus.OK.value());
+                        })
+                )
             .exceptionHandling(c-> {
                 c.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
                 c.accessDeniedHandler((req, res, ex) -> {
@@ -67,7 +83,10 @@ public class SecurityConfig {
                         res.setStatus(HttpStatus.FORBIDDEN.value());
                     else {
                         res.setStatus(HttpStatus.UNAUTHORIZED.value());
-                        res.getWriter().write("Invalid or missing CSRF token");
+                        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                        res.setCharacterEncoding("UTF-8");
+                        ErrorDto errorDto = new ErrorDto("Invalid or missing CSRF token");
+                        res.getWriter().write(objectMapper.writeValueAsString(errorDto));
                     }
                 });
             })

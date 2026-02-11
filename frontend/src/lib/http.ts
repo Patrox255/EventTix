@@ -1,7 +1,7 @@
 import { api } from "@/axios";
 
 export interface ApiErrorData {
-  message?: string;
+  error?: string;
   errors?: Record<string, string[]>;
 }
 
@@ -11,4 +11,12 @@ export interface ILoginRequestData {
 }
 export const login = async (data: ILoginRequestData) => {
   return api.post("/users/login", data);
+};
+
+export const logout = async () => {
+  return api.post("/users/refresh-token/logout");
+};
+
+export const initCSRF = async () => {
+  return api.get("/users/csrf-init");
 };
