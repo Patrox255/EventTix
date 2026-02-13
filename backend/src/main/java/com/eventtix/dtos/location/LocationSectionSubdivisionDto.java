@@ -1,0 +1,21 @@
+package com.eventtix.dtos.location;
+
+import com.eventtix.entities.GridDefinition;
+import lombok.*;
+
+import java.io.Serializable;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+@ToString
+public class LocationSectionSubdivisionDto implements Serializable {
+    private String name;
+    private Boolean active = true;
+    private GridDefinition gridDefinition;
+    private Set<SeatedSectionDto> seatedSections = new LinkedHashSet<>();
+    private Set<StandingSectionDto> standingSections = new LinkedHashSet<>();
+}

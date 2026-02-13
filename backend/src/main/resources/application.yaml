@@ -21,4 +21,3 @@ spring:
     overlappingLocationsDistance: 50 # in meters, used to determine if two locations are considered overlapping
 
 
-

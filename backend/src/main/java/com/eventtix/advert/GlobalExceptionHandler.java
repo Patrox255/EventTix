@@ -9,6 +9,8 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,12 +38,29 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorDto> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest().body(new ErrorDto("You haven't provided all the required data for the request to the server!"));
+        Map<String, List<String>> errors = new HashMap<>();
+        String fieldName = "unknown field";
+        String message = "Invalid format";
+
+        if (ex.getCause() instanceof InvalidFormatException ife) {
+            if (ife.getPath() != null && !ife.getPath().isEmpty()) {
+                fieldName = ife.getPath().get(0).getPropertyName();
+            }
+            message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ife.getValue(), ife.getTargetType().getSimpleName(), fieldName);
+        }
+        errors.put(fieldName, new ArrayList<>(List.of(message)));
+        return ResponseEntity.badRequest().body(new ErrorDto(null, errors));
+//        return ResponseEntity.badRequest().body(new ErrorDto("You haven't provided all the required data for the request to the server!"));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorDto> handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException ex) {
         return ResponseEntity.badRequest().body(new ErrorDto("The media type of the request is not supported! Please check the Content-Type header and try again."));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorDto> handleNoResourceFoundException(NoResourceFoundException ex) {
+        return ResponseEntity.status(404).body(new ErrorDto("The requested resource was not found!"));
     }
 
     @ExceptionHandler(Exception.class)

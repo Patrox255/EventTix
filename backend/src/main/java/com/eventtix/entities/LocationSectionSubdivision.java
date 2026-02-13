@@ -1,20 +1,23 @@
 package com.eventtix.entities;
 
+import com.eventtix.exceptions.location.*;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "location_section_subdivision")
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class LocationSectionSubdivision {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +33,90 @@ public class LocationSectionSubdivision {
 
     @ColumnDefault("true")
     @Column(name = "active")
+    @Builder.Default
     private Boolean active = true;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name="grid_width_height", columnDefinition = "jsonb")
+    private GridDefinition gridDefinition;
+
+    @OneToMany(mappedBy = "locationSectionSubdivision", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private Set<SeatedSection> seatedSections = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy="locationSectionSubdivision", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private Set<StandingSection> standingSections = new LinkedHashSet<>();
+
+    public void addSeatedSection(SeatedSection seatedSection) throws GridSizeExceededException {
+        seatedSections.add(seatedSection);
+        seatedSection.setLocationSectionSubdivision(this);
+        checkForOverlapping();
+    }
+
+    public void addStandingSection(StandingSection standingSection) throws GridSizeExceededException {
+        standingSections.add(standingSection);
+        standingSection.setLocationSectionSubdivision(this);
+        checkForOverlapping();
+    }
+
+    // These methods are intended to validate whether the occupied cells of the sections fit within the grid definition of the subdivision
+    private void isValidSection(
+            List<GridCell> gridCells,
+            LocationSectionSubdivisionGridDefinitionRequiredExceptionTypes type,
+            GridSizeExceededExceptionTypes sizeExceededExceptionTypes,
+            LocationSectionSubdivision subdivision
+            ) throws
+            LocationSectionSubdivisionGridDefinitionRequiredException, GridSizeExceededException {
+        if (gridDefinition == null) {
+            throw new LocationSectionSubdivisionGridDefinitionRequiredException(type);
+        }
+        for (GridCell cell : gridCells) {
+            if (cell.y() >= gridDefinition.y() && cell.x() >= gridDefinition.x()) {
+                throw new GridSizeExceededException(GridSizeExceededExceptionConstructorData
+                        .builder()
+                        .locationSectionSubdivision(subdivision)
+                        .cell(cell)
+                        .types(sizeExceededExceptionTypes)
+                        .build());
+            }
+        }
+    }
+
+    public void isValidSeatedSection(SeatedSection seatedSection) throws
+            LocationSectionSubdivisionGridDefinitionRequiredException, GridSizeExceededException {
+        isValidSection(seatedSection.getGridCells(), LocationSectionSubdivisionGridDefinitionRequiredExceptionTypes.SEATED_SECTION_CREATION,
+                GridSizeExceededExceptionTypes.SEATED_SECTION_CELL_EXCEEDS_MAX_SIZE, this);
+    }
+
+    public void isValidStandingSection(StandingSection standingSection) throws
+            LocationSectionSubdivisionGridDefinitionRequiredException, GridSizeExceededException {
+        isValidSection(standingSection.getGridCells(), LocationSectionSubdivisionGridDefinitionRequiredExceptionTypes.STANDING_SECTION_CREATION,
+                GridSizeExceededExceptionTypes.STANDING_SECTION_CELL_EXCEEDS_MAX_SIZE, this);
+    }
+
+    public void checkForOverlapping() throws GridSizeExceededException {
+        Set<GridCell> gridCells = new LinkedHashSet<>();
+        seatedSections.forEach(seatedSection -> {
+            for (GridCell cell : seatedSection.getGridCells()) {
+                validateAndAddPossiblyOverlappingGridCell(gridCells, cell);
+            }
+        });
+        standingSections.forEach(standingSection -> {
+            for (GridCell cell : standingSection.getGridCells()) {
+                validateAndAddPossiblyOverlappingGridCell(gridCells, cell);
+            }
+        });
+    }
+
+    private void validateAndAddPossiblyOverlappingGridCell(Set<GridCell> gridCells, GridCell cell) throws GridSizeExceededException {
+        if (!gridCells.add(cell)) {
+            throw new GridSizeExceededException(GridSizeExceededExceptionConstructorData
+                    .builder()
+                    .locationSectionSubdivision(this)
+                    .cell(cell)
+                    .types(GridSizeExceededExceptionTypes.OVERLAPPING_SECTIONS)
+                    .build());
+        }
+    }
 }

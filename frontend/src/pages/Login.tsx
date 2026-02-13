@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { login, type ApiErrorData, type ILoginRequestData } from "@/lib/http";
 import { useMutation } from "@tanstack/react-query";
@@ -12,6 +11,7 @@ import InputLabel from "@/components/form/InputLabel";
 import type { FormWithErrorHandlingDefaultValues } from "@/store/FormWithErrorHandlingCtx";
 import { toast } from "sonner";
 import { extractErrorData } from "@/lib/utils";
+import FunctionalButton from "@/components/FunctionalButton";
 
 const defaultLoginValues: FormWithErrorHandlingDefaultValues = {
   username: "testos",
@@ -74,13 +74,14 @@ export default function Login() {
               visibleName="Password"
               type="password"
             />
-            <Button
+            <FunctionalButton
               type="submit"
-              className="w-full cursor-pointer"
               disabled={isPending}
+              showLoadingStatusInstead={isPending}
+              className="w-full"
             >
               Log in
-            </Button>
+            </FunctionalButton>
           </FormWithErrorHandling>
         </CardContent>
       </Card>

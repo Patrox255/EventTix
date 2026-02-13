@@ -1,4 +1,4 @@
-package com.eventtix.mappers;
+package com.eventtix.mappers.location;
 
 import com.eventtix.dtos.location.CreateLocationRequest;
 import com.eventtix.dtos.location.LocationDto;

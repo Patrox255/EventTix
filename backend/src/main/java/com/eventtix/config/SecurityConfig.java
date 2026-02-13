@@ -27,8 +27,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -43,7 +45,6 @@ public class SecurityConfig {
     private final UserService userService;
     private final List<HttpSecurityCustomizer> httpSecurityCustomizers;
     private final PasswordEncoder passwordEncoder;
-    private final CsrfCookieFilter csrfCookieFilter;
 
     @Value("${spring.frontend.url}")
     private String frontendUrl;
@@ -57,25 +58,27 @@ public class SecurityConfig {
             .sessionManagement(c-> {
                 c.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
             })
-                .csrf(c-> {
-                        c
-                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler());
-                })
+            .csrf(c-> {
+                    c
+                .csrfTokenRepository(csrfTokenRepository())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy());
+            })
             .authorizeHttpRequests(c-> {
                 c.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                 httpSecurityCustomizers.forEach(customizer -> customizer.customize(c));
                 c.anyRequest().authenticated();
             })
-                .logout(logout -> logout
-                        .logoutUrl("/users/refresh-token/logout")
-                        .addLogoutHandler(refreshTokenInvalidationLogoutHandler)
-                        .logoutSuccessHandler((request, response, authentication) -> {
-                            var cookie = CookieManager.createRefreshTokenCookie(null, 0, refreshTokenCookieName);
-                            response.addCookie(cookie);
-                            response.setStatus(HttpStatus.OK.value());
-                        })
-                )
+            .logout(logout -> logout
+                    .logoutUrl("/users/refresh-token/logout")
+                    .addLogoutHandler(refreshTokenInvalidationLogoutHandler)
+                    .logoutSuccessHandler((request, response, authentication) -> {
+                        var cookie = CookieManager.createRefreshTokenCookie(null, 0, refreshTokenCookieName);
+                        response.addCookie(cookie);
+                        response.setStatus(HttpStatus.OK.value());
+                        response.getWriter().flush();
+                    })
+            )
             .exceptionHandling(c-> {
                 c.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
                 c.accessDeniedHandler((req, res, ex) -> {
@@ -91,8 +94,18 @@ public class SecurityConfig {
                 });
             })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(csrfCookieFilter, JwtAuthenticationFilter.class);
+            .addFilterAfter(csrfCookieFilter(), JwtAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+        return new PersistentCookieCsrfTokenRepository();
+    }
+
+    @Bean
+    public CsrfCookieFilter csrfCookieFilter() {
+        return new CsrfCookieFilter();
     }
 
     @Bean

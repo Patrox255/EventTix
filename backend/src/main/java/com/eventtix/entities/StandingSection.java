@@ -5,8 +5,12 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -28,6 +32,14 @@ public class StandingSection {
     @ColumnDefault("true")
     @Column(name = "active")
     private Boolean active = true;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name="occupied_cells", columnDefinition = "jsonb")
+    private List<GridCell> gridCells = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="location_section_subdivision_id")
+    private LocationSectionSubdivision locationSectionSubdivision;
 
     @OneToMany(mappedBy = "standingSection")
     private Set<EventSection> eventSections = new LinkedHashSet<>();

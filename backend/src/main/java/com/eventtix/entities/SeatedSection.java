@@ -5,9 +5,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.*;
 
 @Getter
 @Setter
@@ -26,10 +27,43 @@ public class SeatedSection {
     @Column(name = "active")
     private Boolean active = true;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name="occupied_cells", columnDefinition = "jsonb")
+    private List<GridCell> gridCells = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="location_section_subdivision_id")
+    private LocationSectionSubdivision locationSectionSubdivision;
+
     @OneToMany(mappedBy = "seatedSection")
     private Set<EventSection> eventSections = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "seatedSection")
+    @OneToMany(mappedBy = "seatedSection", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Seat> seats = new LinkedHashSet<>();
 
+    public void addSeat(Seat seat) {
+        seats.add(seat);
+        seat.setSeatedSection(this);
+    }
+
+    // This method is intended to be used for validating if a seat with specific coordinates can be added to the seated section
+    public boolean isValidSeat(Seat seat) {
+        var relatedCoordsCell = gridCells.stream()
+                .filter(cell -> Objects.equals(cell.x(), seat.getCoordinateX()) && Objects.equals(cell.y(), seat.getCoordinateY()))
+                .findFirst();
+        return relatedCoordsCell.isPresent() && !isCellOccupied(relatedCoordsCell.get());
+    }
+
+    public boolean isCellOccupied(GridCell gridCell) {
+        return seats
+                .stream()
+                .anyMatch(s-> s.getCoordinateX().equals(gridCell.x()) && s.getCoordinateY().equals(gridCell.y()));
+    }
+
+    public List<Seat> getSeatsWithDefinedSeatNumber() {
+        return seats
+                .stream()
+                .filter(s->s.getSeatNumber()!=null)
+                .toList();
+    }
 }

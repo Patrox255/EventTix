@@ -1,4 +1,7 @@
+import { client, router } from "@/main";
 import { jwtDecode } from "jwt-decode";
+import { toast } from "sonner";
+import { getAuthUserQueryKey } from "./queryKeys";
 
 interface UserPayload {
   sub: string;
@@ -14,5 +17,27 @@ export const getAuthUser = (): UserPayload | null => {
     return jwtDecode<UserPayload>(token);
   } catch {
     return null;
+  }
+};
+
+export const logoutSuccess = (
+  {
+    showNotification = true,
+    redirect = true,
+  }: {
+    showNotification: boolean;
+    redirect: boolean;
+  } = {
+    showNotification: true,
+    redirect: true,
+  },
+) => {
+  localStorage.removeItem("access-token");
+  client.invalidateQueries({ queryKey: getAuthUserQueryKey() });
+  if (redirect) {
+    router.navigate("/");
+  }
+  if (showNotification) {
+    toast.success("Logged out successfully.");
   }
 };

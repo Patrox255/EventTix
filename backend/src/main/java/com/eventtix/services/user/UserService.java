@@ -14,11 +14,6 @@ import com.eventtix.repositories.RoleRepository;
 import com.eventtix.repositories.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,15 +27,7 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RoleRepository roleRepository;
-
-    public static AuthUserDetails getAuthUserDetails() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return (AuthUserDetails)authentication.getPrincipal();
-    }
-
-    public User getCurrentUser() {
-        return userRepository.findById(getAuthUserDetails().getId()).orElse(null);
-    }
+    private final AuthService authService;
 
     @Transactional
     public RegisterUserResult registerUser(RegisterUserRequest registerUserRequest, String userAgent) {

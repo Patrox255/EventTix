@@ -1,4 +1,4 @@
-package com.eventtix.exceptions;
+package com.eventtix.exceptions.location;
 
 public class SimilarLocationHasAlreadyBeenCreatedException extends RuntimeException {
     public SimilarLocationHasAlreadyBeenCreatedException(String message) {

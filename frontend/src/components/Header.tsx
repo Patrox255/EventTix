@@ -1,13 +1,12 @@
 import { Link } from "react-router";
-import { Button } from "./ui/button";
-import { getAuthUser } from "@/lib/auth";
+import { getAuthUser, logoutSuccess } from "@/lib/auth";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { logout } from "@/lib/http";
-import { client, router } from "@/main";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FunctionalButton from "./FunctionalButton";
+import { router } from "@/main";
 
 export default function Header() {
   const { data: curUser } = useQuery({
@@ -19,10 +18,7 @@ export default function Header() {
   const { mutate: logoutMutation, isPending } = useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      localStorage.removeItem("access-token");
-      client.invalidateQueries({ queryKey: getAuthUserQueryKey() });
-      router.navigate("/");
-      toast.success("Logged out successfully.");
+      logoutSuccess();
     },
     onError: () => {
       toast.error("Failed to log out. Please try again.");

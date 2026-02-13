@@ -23,19 +23,23 @@ public class PasswordValidator implements ConstraintValidator<Password, String>
 
              if (isEmpty) {
                  ValidatorHelper.addViolation(constraintValidatorContext, "Password cannot be empty");
-             } else if (!isAtLeast8Chars) {
-                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must be at least 8 characters long");
-             } else if (!hasUppercase) {
-                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one uppercase letter");
-             } else if (!hasLowercase) {
-                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one lowercase letter");
-             } else if (!hasDigit) {
-                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one digit");
-             } else if (!hasSpecialChar) {
-                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one special character");
-             } else {
-                 isValid = true;
              }
+             if (!isAtLeast8Chars) {
+                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must be at least 8 characters long");
+             }
+             if (!hasUppercase) {
+                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one uppercase letter");
+             }
+             if (!hasLowercase) {
+                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one lowercase letter");
+             }
+             if (!hasDigit) {
+                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one digit");
+             }
+             if (!hasSpecialChar) {
+                 ValidatorHelper.addViolation(constraintValidatorContext, "Password must contain at least one special character");
+             }
+             isValid = !isEmpty && isAtLeast8Chars && hasUppercase && hasLowercase && hasDigit && hasSpecialChar;
 
              return isValid;
          }

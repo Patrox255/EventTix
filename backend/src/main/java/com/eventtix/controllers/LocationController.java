@@ -1,18 +1,24 @@
 package com.eventtix.controllers;
 
+import com.eventtix.dtos.PageableResponse;
 import com.eventtix.dtos.location.CreateLocationRequest;
 import com.eventtix.dtos.ErrorDto;
+import com.eventtix.dtos.location.GetLocationsRequest;
 import com.eventtix.dtos.location.LocationDto;
-import com.eventtix.exceptions.LocationNotFoundException;
-import com.eventtix.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
+import com.eventtix.entities.Location;
+import com.eventtix.exceptions.location.LocationNotFoundException;
+import com.eventtix.exceptions.location.SimilarLocationHasAlreadyBeenCreatedException;
+import com.eventtix.mappers.location.LocationMapper;
 import com.eventtix.services.LocationService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
-import org.springframework.http.HttpEntity;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -20,6 +26,7 @@ import java.util.UUID;
 @RequestMapping("/locations")
 public class LocationController {
     private final LocationService locationService;
+    private final LocationMapper locationMapper;
 
     @PostMapping
     public ResponseEntity<LocationDto> createLocation(@Valid @RequestBody CreateLocationRequest createLocationRequest) {
@@ -37,5 +44,12 @@ public class LocationController {
         } catch(LocationNotFoundException ex) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
+    }
+
+    @GetMapping
+    public ResponseEntity<PageableResponse<LocationDto>> getAllLocations(
+            @PageableDefault(page = 0, size = 10)Pageable pageable
+            ) {
+        return ResponseEntity.ok(locationService.getAllLocations(pageable));
     }
 }

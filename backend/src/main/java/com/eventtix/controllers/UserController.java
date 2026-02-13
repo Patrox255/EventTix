@@ -11,11 +11,13 @@ import com.eventtix.exceptions.user.PasswordsNotMatchException;
 import com.eventtix.exceptions.user.UserAlreadyExistsException;
 import com.eventtix.mappers.UserMapper;
 import com.eventtix.repositories.UserRepository;
+import com.eventtix.services.user.AuthService;
 import com.eventtix.services.user.JwtService;
 import com.eventtix.services.user.JwtToken;
 import com.eventtix.services.user.UserService;
 import com.eventtix.util.CookieManager;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +29,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,18 +42,22 @@ public class UserController {
     private final JwtService jwtService;
     private final UserMapper userMapper;
     private final UserRepository userRepository;
+    private final AuthService authService;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     @Value("${spring.jwt.refreshToken.expiration}")
     private int refreshTokenExpiration;
     @Value("${spring.jwt.refreshToken.cookie}")
     private String refreshTokenCookieName;
 
-    public UserController(UserService userService, AuthenticationManager authenticationManager, JwtService jwtService, UserMapper userMapper, UserRepository userRepository) {
+    public UserController(UserService userService, AuthenticationManager authenticationManager, JwtService jwtService, UserMapper userMapper, UserRepository userRepository, AuthService authService, CsrfTokenRepository csrfTokenRepository) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.userMapper = userMapper;
         this.userRepository = userRepository;
+        this.authService = authService;
+        this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @PostMapping
@@ -71,6 +79,7 @@ public class UserController {
     @PostMapping("/login")
     public String login(
             @Valid @RequestBody LoginUserRequest loginUserRequest,
+            HttpServletRequest request,
             HttpServletResponse response,
             @RequestHeader("User-Agent") String userAgent
     ) {
@@ -81,6 +90,10 @@ public class UserController {
 
         var refreshToken = jwtService.generateAndSaveInDbRefreshToken(authUserDetails, userAgent);
         addRefreshTokenCookie(response, refreshToken);
+
+        CsrfToken csrfToken = csrfTokenRepository.generateToken(request);
+        csrfTokenRepository.saveToken(csrfToken, request, response);
+
         return jwtService.generateAccessToken(authUserDetails).toString();
     }
 
@@ -102,7 +115,7 @@ public class UserController {
 
     @GetMapping("/me")
     public ResponseEntity<UserDto> getCurrentUser() {
-        return ResponseEntity.ok(userMapper.toUserDto(userService.getCurrentUser()));
+        return ResponseEntity.ok(userMapper.toUserDto(authService.getCurrentUser()));
     }
 
     @PostMapping("/refresh-token")
