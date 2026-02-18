@@ -180,3 +180,8 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+.custom-leaflet-div-icon {
+  background: none !important;
+  border: none !important;
+}

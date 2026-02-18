@@ -2,6 +2,7 @@ package com.eventtix.mappers.location;
 
 import com.eventtix.dtos.location.CreateLocationRequest;
 import com.eventtix.dtos.location.LocationDto;
+import com.eventtix.dtos.location.SearchResultsLocationDto;
 import com.eventtix.entities.Event;
 import com.eventtix.entities.Location;
 import org.mapstruct.Mapper;
@@ -19,4 +20,9 @@ public interface LocationMapper {
     public default UUID toUuid(Event event) {
         return event.getId();
     }
+
+    @Mapping(target = "latitude", expression = "java(locationEntity.getLocation().getY())")
+    @Mapping(target = "longitude", expression = "java(locationEntity.getLocation().getX())")
+
+    SearchResultsLocationDto toSearchResultsDto(Location locationEntity);
 }

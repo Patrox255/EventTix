@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import ErrorAlert from "@/components/ErrorAlert";
 import type { ApiErrorData } from "@/lib/http";
-import { AlertCircleIcon } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -62,14 +61,11 @@ export const useFormWithErrorHandlingCtx = () => {
 };
 
 const DefaultFormErrorComponent = ({ error }: { error: mainErrorType }) => (
-  <Alert variant="destructive">
-    <AlertCircleIcon />
-    <AlertTitle>{error}</AlertTitle>
-    <AlertDescription>
-      Please make sure that you provided us with the correct information and try
-      again.
-    </AlertDescription>
-  </Alert>
+  <ErrorAlert
+    description="Please make sure that you provided us with the correct information and try
+      again."
+    title={error || "An error occurred"}
+  />
 );
 
 export default function FormWithErrorHandlingCtxProvider({

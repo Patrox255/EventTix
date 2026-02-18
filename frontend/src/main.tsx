@@ -4,25 +4,35 @@ import "./index.css";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { Provider } from "react-redux";
 import { store } from "./store/redux.ts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import Layout from "./pages/Layout.tsx";
 import Login from "./pages/Login.tsx";
 import { ThemeProvider } from "./components/ui/theme-provider.tsx";
+import Locations from "./pages/Locations.tsx";
+import { client } from "./lib/http.ts";
+import NotFound from "./pages/NotFound.tsx";
 
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
+    errorElement: (
+      <Layout>
+        <NotFound />
+      </Layout>
+    ),
     children: [
       {
         path: "login",
         element: <Login />,
       },
+      {
+        path: "locations",
+        element: <Locations />,
+      },
     ],
   },
 ]);
-
-export const client = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

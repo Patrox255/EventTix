@@ -4,16 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
   type ReactNode,
 } from "react";
 import {
   useFormWithErrorHandlingCtx,
   type fieldErrorsVal,
 } from "./FormWithErrorHandlingCtx";
-import { useSearchParams } from "react-router";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircleIcon } from "lucide-react";
+import useManageDebouncedAndSavedVal from "@/hooks/useManageDebouncedAndSavedVal";
+import FieldValidationErrorAlert from "@/components/FieldValidationErrorAlert";
 
 interface IFormWithErrorHandlingInputWrapperCtxProps {
   name: string;
@@ -55,17 +53,7 @@ const DefaultFormErrorComponent: FieldErrorsComponentType = ({ errors }) => {
   const { visibleName } = useContext(FormWithErrorHandlingInputWrapperCtx);
 
   return (
-    <Alert variant="destructive">
-      <AlertCircleIcon />
-      <AlertTitle>{visibleName} not valid</AlertTitle>
-      <AlertDescription>
-        <ul>
-          {errors?.map((error, index) => (
-            <li key={index}>{error}</li>
-          ))}
-        </ul>
-      </AlertDescription>
-    </Alert>
+    <FieldValidationErrorAlert fieldVisibleName={visibleName} errors={errors} />
   );
 };
 
@@ -98,84 +86,39 @@ export default function FormWithErrorHandlingInputWrapperCtxProvider({
     saveFieldValsInLocalStorageProps ?? globalSaveFieldValsInLocalStorage;
   const saveFieldValInSearchParams =
     saveFieldValsInSearchParamsProps ?? globalSaveFieldValsInSearchParams;
-  const [searchParams, setSearchParams] = useSearchParams();
   const val = fieldVals?.[name];
   const debouncedVal = debouncedFieldVals?.[name];
-  const setVal = useCallback(
+  const setValStable = useCallback(
     (newVal: string) => {
       setFieldVals?.((prev) => ({ ...prev, [name]: newVal }));
     },
     [setFieldVals, name],
   );
-  const setValInstantly = useCallback(
+  const setValDebouncedStable = useCallback(
     (newVal: string) => {
-      setVal(newVal);
       setDebouncedFieldVals?.((prev) => ({ ...prev, [name]: newVal }));
-      if (saveFieldValInSearchParams)
-        setSearchParams((prev) => {
-          prev.set(`${formName}-${name}`, newVal);
-          return prev;
-        });
-      if (saveFieldValInLocalStorage)
-        localStorage.setItem(`${formName}-${name}`, newVal);
     },
-    // Added this due to setSearchParams reference being changed upon re-render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      setVal,
-      setDebouncedFieldVals,
-      saveFieldValInSearchParams,
-      saveFieldValInLocalStorage,
-      formName,
-      name,
-    ],
+    [name, setDebouncedFieldVals],
   );
 
-  useEffect(() => {
-    const debouncingTimer = setTimeout(() => {
-      setValInstantly(val);
-    }, 1000);
-    return () => {
-      clearTimeout(debouncingTimer);
-    };
-  }, [val, name, setDebouncedFieldVals, setValInstantly]);
-
   const forcedVal = forcedFieldVals?.[name];
-  const hasTheValBeenInitialized = debouncedVal !== undefined;
-  // I use this to prevent overriding the field val from search params or local storage with the forced val acting as a default value
-  const [
-    initializedUsingSearchParamsOrLocalStorage,
-    setInitializedUsingSearchParamsOrLocalStorage,
-  ] = useState(false);
+  const { setValInstantlyStable } = useManageDebouncedAndSavedVal({
+    val,
+    debouncedVal,
+    setValStable,
+    setValDebouncedStable,
+    saveValInLocalStorage: saveFieldValInLocalStorage,
+    saveValInSearchParams: saveFieldValInSearchParams,
+    entryName: `${formName}-${name}`,
+    defaultValIfNotSavedAtAll: forcedVal,
+  });
+
+  console.log(
+    `Rendering input wrapper for ${name} with val: ${val} and debouncedVal: ${debouncedVal}`,
+  );
   useEffect(() => {
-    const valFromSearchParams = saveFieldValInSearchParams
-      ? (searchParams.get(`${formName}-${name}`) ?? undefined)
-      : undefined;
-    const valFromLocalStorage = saveFieldValInLocalStorage
-      ? (localStorage.getItem(`${formName}-${name}`) ?? undefined)
-      : undefined;
-    const val = hasTheValBeenInitialized
-      ? forcedVal
-      : valFromSearchParams || valFromLocalStorage || forcedVal;
-    if (val !== undefined && !initializedUsingSearchParamsOrLocalStorage) {
-      if (
-        !hasTheValBeenInitialized &&
-        (valFromSearchParams || valFromLocalStorage)
-      ) {
-        setInitializedUsingSearchParamsOrLocalStorage(true);
-      }
-      setValInstantly(val);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    forcedVal,
-    formName,
-    hasTheValBeenInitialized,
-    name,
-    saveFieldValInSearchParams,
-    saveFieldValInLocalStorage,
-    setValInstantly,
-  ]);
+    console.log(forcedVal);
+  }, [forcedVal]);
 
   return (
     <FormWithErrorHandlingInputWrapperCtx.Provider
@@ -183,8 +126,8 @@ export default function FormWithErrorHandlingInputWrapperCtxProvider({
         name,
         rawFieldVal: val,
         debouncedRawFieldVal: debouncedVal,
-        setVal,
-        setValInstantly,
+        setVal: setValStable,
+        setValInstantly: setValInstantlyStable,
         ...props,
       }}
     >

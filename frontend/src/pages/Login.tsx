@@ -1,13 +1,18 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { login, type ApiErrorData, type ILoginRequestData } from "@/lib/http";
+import {
+  client,
+  login,
+  type ApiErrorData,
+  type ILoginRequestData,
+} from "@/lib/http";
 import { useMutation } from "@tanstack/react-query";
 import type { AxiosError, AxiosResponse } from "axios";
-import { client, router } from "@/main";
+import { router } from "@/main";
 import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FormWithErrorHandling, {
   type FormWithErrorHandlingSubmitFn,
 } from "@/components/form/FormWithErrorHandling";
-import InputLabel from "@/components/form/InputLabel";
+import FormInputLabel from "@/components/form/FormInputLabel";
 import type { FormWithErrorHandlingDefaultValues } from "@/store/FormWithErrorHandlingCtx";
 import { toast } from "sonner";
 import { extractErrorData } from "@/lib/utils";
@@ -35,12 +40,9 @@ export default function Login() {
       router.navigate("/");
       toast.success("Logged in successfully.");
     },
-    onError: (e) => {
-      const message = extractErrorData(e)?.error;
-      toast.error(
-        message ||
-          "Failed to log in. Please check your credentials and try again.",
-      );
+    meta: {
+      showToastError: true,
+      defaultErrorMesssage: "Login failed. Please check your credentials.",
     },
   });
 
@@ -64,12 +66,12 @@ export default function Login() {
               forcedFieldVals: defaultLoginValues,
             }}
           >
-            <InputLabel
+            <FormInputLabel
               fieldName="username"
               visibleName="Username"
               placeholder="your username"
             />
-            <InputLabel
+            <FormInputLabel
               fieldName="password"
               visibleName="Password"
               type="password"

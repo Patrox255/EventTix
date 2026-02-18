@@ -19,3 +19,27 @@ export const timeout = async (ms: number) =>
 export const extractErrorData = (error: AxiosError<ApiErrorData> | null) => {
   return error?.response?.data || null;
 };
+
+export const getUserLocationPromise = () =>
+  new Promise<{ latitude: number; longitude: number }>((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Geolocation is not supported by your browser."));
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        resolve({ latitude, longitude });
+      },
+      () => {
+        reject(new Error("Unable to retrieve your location."));
+      },
+    );
+  });
+
+export const numberValToInputLabelString = (val: number) =>
+  isNaN(val) ? "" : String(val);
+
+export const stringValFromInputLabelToNumber = (val: string) => {
+  const num = Number(val);
+  return num;
+};

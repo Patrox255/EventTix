@@ -5,6 +5,7 @@ import com.eventtix.dtos.location.CreateLocationRequest;
 import com.eventtix.dtos.ErrorDto;
 import com.eventtix.dtos.location.GetLocationsRequest;
 import com.eventtix.dtos.location.LocationDto;
+import com.eventtix.dtos.location.SearchResultsLocationDto;
 import com.eventtix.entities.Location;
 import com.eventtix.exceptions.location.LocationNotFoundException;
 import com.eventtix.exceptions.location.SimilarLocationHasAlreadyBeenCreatedException;
@@ -47,9 +48,11 @@ public class LocationController {
     }
 
     @GetMapping
-    public ResponseEntity<PageableResponse<LocationDto>> getAllLocations(
-            @PageableDefault(page = 0, size = 10)Pageable pageable
+    public ResponseEntity<PageableResponse<SearchResultsLocationDto>> getAllLocations(
+            @PageableDefault(page = 0, size = 10, sort="id") Pageable pageable,
+            @Valid @ModelAttribute GetLocationsRequest request
             ) {
-        return ResponseEntity.ok(locationService.getAllLocations(pageable));
+        System.out.println(request);
+        return ResponseEntity.ok(locationService.getAllLocations(pageable, request));
     }
 }

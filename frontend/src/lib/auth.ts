@@ -1,7 +1,8 @@
-import { client, router } from "@/main";
+import { router } from "@/main";
 import { jwtDecode } from "jwt-decode";
 import { toast } from "sonner";
 import { getAuthUserQueryKey } from "./queryKeys";
+import { client } from "./http";
 
 interface UserPayload {
   sub: string;

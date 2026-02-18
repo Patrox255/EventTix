@@ -1,0 +1,18 @@
+package com.eventtix.dtos.location;
+
+import lombok.Data;
+
+import java.util.UUID;
+
+@Data
+public class SearchResultsLocationDto {
+    private UUID id;
+    private String name;
+    private String city;
+    private String address;
+    private String postalCode;
+    private Double latitude;
+    private Double longitude;
+    private Integer maxCapacity;
+    private Double distanceInKm;
+}

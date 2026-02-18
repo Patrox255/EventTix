@@ -1,7 +1,6 @@
 package com.eventtix.entities;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
@@ -31,14 +30,14 @@ public class SeatedSection {
     @Column(name="occupied_cells", columnDefinition = "jsonb")
     private List<GridCell> gridCells = new ArrayList<>();
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name="location_section_subdivision_id")
     private LocationSectionSubdivision locationSectionSubdivision;
 
     @OneToMany(mappedBy = "seatedSection")
     private Set<EventSection> eventSections = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "seatedSection", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "seatedSection", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true, fetch = FetchType.EAGER)
     private Set<Seat> seats = new LinkedHashSet<>();
 
     public void addSeat(Seat seat) {
@@ -65,5 +64,9 @@ public class SeatedSection {
                 .stream()
                 .filter(s->s.getSeatNumber()!=null)
                 .toList();
+    }
+
+    public int getTotalCapacity() {
+        return seats.size();
     }
 }

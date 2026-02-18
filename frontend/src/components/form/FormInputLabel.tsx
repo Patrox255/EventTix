@@ -1,10 +1,9 @@
-import { Input } from "../ui/input";
-import type { ReactNode } from "react";
-import { Label } from "../ui/label";
+import { type ReactNode } from "react";
 import FormWithErrorHandlingInputWrapperCtxProvider, {
   useFormWithErrorHandlingInputWrapperCtx,
 } from "@/store/FormWithErrorHandlingInputWrapperCtx";
 import { useFormWithErrorHandlingCtx } from "@/store/FormWithErrorHandlingCtx";
+import InputLabel from "../InputLabel";
 
 type props = {
   fieldName: string;
@@ -18,20 +17,20 @@ const InputLabelInner = ({ fieldName, visibleLabel, ...inputProps }: props) => {
   const htmlFor = `form-field-${formName}-${fieldName}`;
 
   return (
-    <article className="flex flex-col gap-2">
-      <Label htmlFor={htmlFor}>{visibleLabel ?? visibleName}</Label>
-      <Input
-        name={fieldName}
-        {...inputProps}
-        onChange={(e) => setVal(e.currentTarget.value)}
-        value={rawFieldVal ?? ""}
-        id={htmlFor}
+    <>
+      <InputLabel
+        fieldName={fieldName}
+        visibleLabel={visibleLabel ?? visibleName}
+        htmlFor={htmlFor}
+        onChange={(val) => setVal(val)}
+        inputProps={inputProps}
+        val={rawFieldVal}
       />
-    </article>
+    </>
   );
 };
 
-export default function InputLabel({
+export default function FormInputLabel({
   fieldName,
   visibleName,
   ...props

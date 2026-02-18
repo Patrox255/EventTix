@@ -7,4 +7,7 @@ public class LocationSectionSubdivisionNotFoundException extends RuntimeExceptio
     public LocationSectionSubdivisionNotFoundException() {
         super("Location section subdivision not found");
     }
+    public LocationSectionSubdivisionNotFoundException(Long id) {
+        super("Location section subdivision with id " + id + " not found");
+    }
 }

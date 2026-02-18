@@ -1,5 +1,4 @@
 import axios, { type AxiosRequestConfig } from "axios";
-import { router } from "./main";
 import { getCookie } from "./lib/utils";
 
 const config: AxiosRequestConfig = {
@@ -30,19 +29,19 @@ api.interceptors.response.use(
         await axios.post(`${baseUrl}/users/refresh-token`, {}, config);
 
         return api(originalRequest);
-      } catch (refreshError) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      } catch (_) {
         localStorage.removeItem("access-token");
-        await router.navigate("/login");
-        return Promise.reject(refreshError);
+        // await router.navigate("/login");
+        throw error;
       }
     }
-    return Promise.reject(error);
+    throw error;
   },
 );
 
 api.interceptors.request.use((config) => {
   const token = getCookie("XSRF-TOKEN");
-  console.log(token);
   if (token) {
     config.headers["X-XSRF-TOKEN"] = decodeURIComponent(token);
   }

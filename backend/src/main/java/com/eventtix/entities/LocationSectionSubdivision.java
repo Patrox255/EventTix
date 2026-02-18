@@ -36,15 +36,21 @@ public class LocationSectionSubdivision {
     @Builder.Default
     private Boolean active = true;
 
+    @Column(name="max_capacity")
+    @ColumnDefault("0")
+    @Builder.Default
+    private Integer maxCapacity = 0;
+
     @JdbcTypeCode(SqlTypes.JSON)
+
     @Column(name="grid_width_height", columnDefinition = "jsonb")
     private GridDefinition gridDefinition;
 
-    @OneToMany(mappedBy = "locationSectionSubdivision", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "locationSectionSubdivision", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
     @Builder.Default
     private Set<SeatedSection> seatedSections = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy="locationSectionSubdivision", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy="locationSectionSubdivision", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
     @Builder.Default
     private Set<StandingSection> standingSections = new LinkedHashSet<>();
 
@@ -118,5 +124,17 @@ public class LocationSectionSubdivision {
                     .types(GridSizeExceededExceptionTypes.OVERLAPPING_SECTIONS)
                     .build());
         }
+    }
+
+    public void recalculateMaxCapacity() {
+        int seatedCapacity = seatedSections
+                .stream()
+                .map(SeatedSection::getTotalCapacity)
+                .reduce(0, Integer::sum);
+        int standingCapacity = standingSections
+                .stream()
+                .map(StandingSection::getMaxCapacity)
+                .reduce(0, Integer::sum);
+        maxCapacity = seatedCapacity + standingCapacity;
     }
 }

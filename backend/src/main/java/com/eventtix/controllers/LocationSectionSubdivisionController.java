@@ -40,4 +40,15 @@ public class LocationSectionSubdivisionController {
     public ResponseEntity<ErrorDto> handleUserNotAllowedToEditLocationDataException(UserNotAllowedToEditLocationDataException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorDto(ex.getMessage()));
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getLocationSectionSubdivision(
+            @PathVariable(name = "id") Long id
+    ) {
+        try {
+            return ResponseEntity.ok(locationSectionSubdivisionMapper.toDto(locationSectionSubdivisionService.getLocationSectionSubdivisionById(id)));
+        } catch (LocationSectionSubdivisionNotFoundException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorDto(ex.getMessage()));
+        }
+    }
 }
