@@ -2,23 +2,26 @@ import type { ISearchResultsLocationDto } from "@/lib/http";
 import MapComponent from "../MapComponent";
 import LocationsMapComponentCustomIcon from "./LocationsMapComponentCustomIcon";
 import { Circle } from "react-leaflet";
-import { LatLng } from "leaflet";
-import { createContext } from "react";
 
-export const testCtx = createContext<{ isLoading: boolean }>({
-  isLoading: false,
-});
+const USER_LOCATION_ID = "user-location";
+const omitReactingToChangeOfUserLocationStable = [USER_LOCATION_ID];
 
 export default function LocationSearchMapComponent({
   locations,
   latitude,
   longitude,
   radiusInKm,
+  isLoading,
+  setLatitude,
+  setLongitude,
 }: {
   locations?: ISearchResultsLocationDto[];
   latitude: number;
   longitude: number;
   radiusInKm: number;
+  isLoading?: boolean;
+  setLatitude: (val: number) => void;
+  setLongitude: (val: number) => void;
 }) {
   const providedUserLocation = !isNaN(latitude) && !isNaN(longitude);
 
@@ -38,13 +41,21 @@ export default function LocationSearchMapComponent({
                 latitude: latitude,
                 longitude: longitude,
                 header: "Your location",
-                id: "user-location",
+                id: USER_LOCATION_ID,
                 isUser: true,
               },
             ]
           : []),
       ]}
+      setBoundsOmitReactingToSpecificLocationsIdsStable={
+        omitReactingToChangeOfUserLocationStable
+      }
       iconGenerator={LocationsMapComponentCustomIcon}
+      isLoading={isLoading}
+      onClick={(coords) => {
+        setLatitude(coords.latitude);
+        setLongitude(coords.longitude);
+      }}
     >
       {providedUserLocation && !isNaN(radiusInKm) && (
         <Circle
@@ -53,6 +64,7 @@ export default function LocationSearchMapComponent({
           pathOptions={{
             fillColor: "blue",
             color: "",
+            fillOpacity: 0.2,
           }}
         />
       )}

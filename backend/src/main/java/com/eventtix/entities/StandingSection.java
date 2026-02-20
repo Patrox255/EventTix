@@ -33,6 +33,9 @@ public class StandingSection {
     @Column(name = "active")
     private Boolean active = true;
 
+    @Column(name="color")
+    private String color;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name="occupied_cells", columnDefinition = "jsonb")
     private List<GridCell> gridCells = new ArrayList<>();

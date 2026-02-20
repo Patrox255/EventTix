@@ -59,8 +59,12 @@ public class LocationService {
     }
 
     public LocationDto getLocationById(UUID id) {
-        var locationEntity = locationRepository.findById(id).orElseThrow(() -> new LocationNotFoundException());
-        return locationMapper.toDto(locationEntity);
+        var locationEntity = locationRepository.findById(id).orElseThrow(LocationNotFoundException::new);
+        var locationDto = locationMapper.toDto(locationEntity);
+        locationDto.setMaxCapacity(locationEntity.getSubdivisionsMaxCapacity());
+        locationDto.setSubdivisionsIds(locationEntity.getLocationSectionSubdivisionsIds());
+
+        return locationDto;
     }
 
     public PageableResponse<SearchResultsLocationDto> getAllLocations(Pageable pageable, GetLocationsRequest request) {
@@ -87,14 +91,12 @@ public class LocationService {
                         mapped.setDistanceInKm(dist);
                     }
 
-                    int maxCapacity = loc.getLocationSectionSubdivisions()
-                            .stream()
-                            .map(LocationSectionSubdivision::getMaxCapacity)
-                            .max(Integer::compareTo).orElse(0);
-
-                    mapped.setMaxCapacity(maxCapacity);
+                    mapped.setMaxCapacity(loc.getSubdivisionsMaxCapacity());
+                    mapped.setSubdivisionIds(loc.getLocationSectionSubdivisionsIds());
                     return mapped;
                 })
                 .toList());
     }
+
+
 }

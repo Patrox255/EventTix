@@ -52,7 +52,6 @@ public class LocationController {
             @PageableDefault(page = 0, size = 10, sort="id") Pageable pageable,
             @Valid @ModelAttribute GetLocationsRequest request
             ) {
-        System.out.println(request);
         return ResponseEntity.ok(locationService.getAllLocations(pageable, request));
     }
 }

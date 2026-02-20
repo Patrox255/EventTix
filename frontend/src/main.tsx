@@ -11,6 +11,7 @@ import { ThemeProvider } from "./components/ui/theme-provider.tsx";
 import Locations from "./pages/Locations.tsx";
 import { client } from "./lib/http.ts";
 import NotFound from "./pages/NotFound.tsx";
+import Location from "./pages/Location.tsx";
 
 export const router = createBrowserRouter([
   {
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
       {
         path: "locations",
         element: <Locations />,
+      },
+      {
+        path: "locations/:locationId",
+        element: <Location />,
       },
     ],
   },

@@ -10,7 +10,7 @@ public class LocationHttpSecurity implements HttpSecurityCustomizer{
     @Override
     public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
         registry
-                .requestMatchers(HttpMethod.GET, "/locations").permitAll()
+                .requestMatchers(HttpMethod.GET, "/locations/**", "/locations").permitAll()
                 .requestMatchers(HttpMethod.GET, "/location-section-subdivisions/**").permitAll();
     }
 }

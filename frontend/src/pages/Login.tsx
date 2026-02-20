@@ -2,11 +2,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   client,
   login,
-  type ApiErrorData,
   type ILoginRequestData,
+  type tanstackBackendErrorType,
 } from "@/lib/http";
 import { useMutation } from "@tanstack/react-query";
-import type { AxiosError, AxiosResponse } from "axios";
+import type { AxiosResponse } from "axios";
 import { router } from "@/main";
 import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FormWithErrorHandling, {
@@ -30,7 +30,7 @@ export default function Login() {
     error: apiError,
   } = useMutation<
     AxiosResponse<string>,
-    AxiosError<ApiErrorData>,
+    tanstackBackendErrorType,
     ILoginRequestData
   >({
     mutationFn: login,

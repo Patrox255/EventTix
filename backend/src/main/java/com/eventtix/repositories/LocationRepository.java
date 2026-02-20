@@ -19,6 +19,7 @@ public interface LocationRepository extends JpaRepository<Location, UUID>, JpaSp
     public Optional<Location> findLocationWithinSpecificDistanceFromPoint(
             @Param("point") Point point, @Param("distance") Double distanceInMeters);
 
+    @EntityGraph(attributePaths = {"locationSectionSubdivisions", "locationManagers.user"})
     Optional<Location> findLocationById(UUID id);
 
     @EntityGraph(attributePaths = "locationSectionSubdivisions")

@@ -1,11 +1,11 @@
 package com.eventtix.dtos.location;
 
+import com.eventtix.validators.HexColor;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 import lombok.Value;
+import org.hibernate.validator.constraints.Length;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -15,6 +15,9 @@ import java.util.List;
 public class CreateSeatedSectionRequest implements Serializable {
     @NotBlank(message = "Name is required")
     String name;
+
+    @HexColor
+    String color;
 
     @Valid
     @NotEmpty(message = "At least one grid cell is required")

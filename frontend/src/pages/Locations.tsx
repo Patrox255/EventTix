@@ -1,13 +1,13 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import {
   Search,
   Users,
   Navigation,
   MapIcon,
   ArchiveRestoreIcon,
+  SearchX,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -15,12 +15,15 @@ import {
   type ApiErrorData,
   type ILocationSearchFiltersSerialized,
   type IGetLocationsResponse,
+  type tanstackBackendErrorType,
 } from "@/lib/http";
 import FunctionalButton from "@/components/FunctionalButton";
 import {
   cn,
+  deserializePageNumberStable,
   extractErrorData,
   numberValToInputLabelString,
+  serializePageNumberStable,
   stringValFromInputLabelToNumber,
 } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +37,6 @@ import { LocationResultCard } from "@/components/location/LocationResultCard";
 import ErrorAlert from "@/components/ErrorAlert";
 import Loader from "@/components/Loader";
 import FieldValidationErrorAlert from "@/components/FieldValidationErrorAlert";
-import MapComponent from "@/components/MapComponent";
 import {
   Sheet,
   SheetContent,
@@ -44,10 +46,17 @@ import {
 } from "@/components/ui/sheet";
 import GetMyLocation from "@/components/location/GetMyLocation";
 import InputLabel from "@/components/InputLabel";
-import LocationsMapComponentCustomIcon from "@/components/location/LocationsMapComponentCustomIcon";
-import LocationSearchMapComponent, {
-  testCtx,
-} from "@/components/location/LocationSearchMapComponent";
+import LocationSearchMapComponent from "@/components/location/LocationSearchMapComponent";
+import SearchResultsPages from "@/components/search-results/SearchResultsPages";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { getLocationsQueryKey } from "@/lib/queryKeys";
+import { Link } from "react-router";
 
 const SearchResultsFilterContainer = ({
   children,
@@ -102,16 +111,30 @@ const LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX = "locations-search-";
 const RadiusInKmFilterComponent = ({
   radiusInKm,
   setRadiusInKm,
+  className,
 }: {
   radiusInKm: number;
   setRadiusInKm: (val: number) => void;
+  className?: string;
 }) => (
-  <SearchResultsFilterContainer>
-    <div className="flex justify-between gap-4">
+  <SearchResultsFilterContainer className={className}>
+    <div className="flex justify-between gap-4 items-center">
       <Label className="flex items-center gap-4">
         <Navigation className="w-4 h-4" /> Radius (km)
       </Label>
-      <span className="text-sm font-medium">{radiusInKm} km</span>
+      <span className="text-sm font-medium">
+        {isNaN(radiusInKm) ? "Disabled" : `${radiusInKm} km`}
+      </span>
+      <FunctionalButton
+        variant="ghost"
+        onClick={() =>
+          isNaN(radiusInKm)
+            ? setRadiusInKm(defaultFilters.radiusInKm)
+            : setRadiusInKm(NaN)
+        }
+      >
+        {isNaN(radiusInKm) ? "Enable" : "Disable"}
+      </FunctionalButton>
     </div>
     <Slider
       value={[radiusInKm || 10]}
@@ -196,6 +219,40 @@ export default function Locations() {
     serializeStable: serializeNumberStable,
     deserializeStable: deserializeNumberStable,
   });
+  const {
+    debouncedVal: page,
+    getSerializedDebouncedValStable: getPageSerializedStable,
+    setValInstantlyStable: setPage,
+  } = useStateWithDebouncedAndSavedVal(1, {
+    entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}page`,
+    defaultValIfNotSavedAtAll: 1,
+    saveValInLocalStorage: true,
+    saveValInSearchParams: true,
+    serializeStable: serializePageNumberStable,
+    deserializeStable: deserializePageNumberStable,
+  });
+  const {
+    debouncedVal: pageSize,
+    getSerializedDebouncedValStable: getPageSizeSerializedStable,
+    setValInstantlyStable: setPageSize,
+  } = useStateWithDebouncedAndSavedVal(10, {
+    entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}pageSize`,
+    defaultValIfNotSavedAtAll: 10,
+    saveValInLocalStorage: true,
+    saveValInSearchParams: true,
+    serializeStable: serializeNumberStable,
+    deserializeStable: deserializeNumberStable,
+  });
+
+  const resetFilters = () => {
+    setCity(defaultFilters.city);
+    setRadiusInKm(defaultFilters.radiusInKm);
+    setMinCapacity(defaultFilters.minCapacity);
+    setLatitude(defaultFilters.latitude);
+    setLongitude(defaultFilters.longitude);
+    setPage(1);
+    setPageSize(10);
+  };
 
   const filtersSerialized = useMemo<ILocationSearchFiltersSerialized>(
     () => ({
@@ -204,6 +261,8 @@ export default function Locations() {
       longitude: getLongitudeSerializedStable(),
       radiusInKm: getRadiusInKmSerializedStable(),
       minCapacity: getMinCapacitySerializedStable(),
+      page: getPageSerializedStable(),
+      size: getPageSizeSerializedStable(),
     }),
     [
       getCitySerializedStable,
@@ -211,14 +270,16 @@ export default function Locations() {
       getRadiusInKmSerializedStable,
       getLatitudeSerializedStable,
       getLongitudeSerializedStable,
+      getPageSerializedStable,
+      getPageSizeSerializedStable,
     ],
   );
 
   const { data, isLoading, error } = useQuery<
     AxiosResponse<IGetLocationsResponse>,
-    AxiosError<ApiErrorData>
+    tanstackBackendErrorType
   >({
-    queryKey: ["locations", filtersSerialized],
+    queryKey: getLocationsQueryKey(filtersSerialized),
     queryFn: async ({ signal, queryKey }) =>
       getLocations(
         queryKey[1] as unknown as ILocationSearchFiltersSerialized,
@@ -231,9 +292,7 @@ export default function Locations() {
     retry: 2,
   });
   const errorData = extractErrorData(error);
-  const locations = data?.data?.content || undefined;
-
-  console.log(isLoading, JSON.stringify(locations));
+  const { content: locations, totalElements, totalPages } = data?.data || {};
 
   return (
     <article className="flex flex-col w-full gap-4 justify-center items-center">
@@ -262,7 +321,7 @@ export default function Locations() {
                   <Users className="w-4 h-4" /> Min. people capacity
                 </Label>
                 <span className="text-sm font-medium">
-                  {isNaN(minCapacity) ? "" : minCapacity}
+                  {isNaN(minCapacity) ? "Disabled" : minCapacity}
                 </span>
                 <FunctionalButton
                   variant="ghost"
@@ -281,7 +340,6 @@ export default function Locations() {
                 min={10}
                 step={10}
                 onValueChange={([val]) => setMinCapacity(val)}
-                disabled={isNaN(minCapacity)}
               />
             </SearchResultsFilterContainer>
 
@@ -291,16 +349,7 @@ export default function Locations() {
             />
 
             <SearchResultsFilterContainer>
-              <FunctionalButton
-                variant="ghost"
-                onClick={() => {
-                  setCity(defaultFilters.city);
-                  setRadiusInKm(defaultFilters.radiusInKm);
-                  setMinCapacity(defaultFilters.minCapacity);
-                  setLatitude(defaultFilters.latitude);
-                  setLongitude(defaultFilters.longitude);
-                }}
-              >
+              <FunctionalButton variant="ghost" onClick={resetFilters}>
                 <ArchiveRestoreIcon className="w-4 h-4 mr-2" /> Reset
               </FunctionalButton>
             </SearchResultsFilterContainer>
@@ -340,25 +389,26 @@ export default function Locations() {
               </SheetTrigger>
 
               <SheetContent side="right" className="w-[60%] p-0">
-                <SheetHeader className="p-4">
+                <SheetHeader className="p-4 flex flex-col items-center gap-4">
                   <SheetTitle>Geographic Overview</SheetTitle>
                   <RadiusInKmFilterComponent
                     radiusInKm={radiusInKm}
                     setRadiusInKm={setRadiusInKm}
+                    className="w-full"
                   />
+                  {isLoading && <Loader />}
                 </SheetHeader>
 
                 <div className="h-full w-full bg-slate-100">
-                  {!isLoading && (
-                    <testCtx.Provider value={{ isLoading: isLoading }}>
-                      <LocationSearchMapComponent
-                        locations={locations}
-                        latitude={latitude}
-                        longitude={longitude}
-                        radiusInKm={radiusInKm}
-                      />
-                    </testCtx.Provider>
-                  )}
+                  <LocationSearchMapComponent
+                    locations={locations}
+                    latitude={latitude}
+                    longitude={longitude}
+                    radiusInKm={radiusInKm}
+                    isLoading={isLoading}
+                    setLatitude={setLatitude}
+                    setLongitude={setLongitude}
+                  />
                 </div>
               </SheetContent>
             </Sheet>
@@ -366,15 +416,66 @@ export default function Locations() {
         </CardContent>
       </Card>
       {(data?.data || isLoading) && (
-        <Card className="w-full p-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6 justify-items-center">
-          {data?.data && data?.data.content.length > 0 ? (
-            data?.data.content.map((loc) => (
-              <LocationResultCard key={loc.id} location={loc} />
-            ))
+        <Card className="w-full p-4 flex flex-col justify-center items-center">
+          {isLoading ? (
+            <Loader />
           ) : (
-            <p>No suitable locations found</p>
+            <>
+              {data?.data && data?.data.content.length > 0 ? (
+                <article className="w-full p-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6 justify-items-center">
+                  {data?.data.content.map((loc) => (
+                    <Link to={`/locations/${loc.id}`} state={{ location: loc }}>
+                      <LocationResultCard key={loc.id} location={loc} />
+                    </Link>
+                  ))}
+                </article>
+              ) : (
+                <div className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed rounded-xl bg-muted/30">
+                  <div className="p-4 bg-background rounded-full shadow-sm mb-4">
+                    <SearchX className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-semibold italic">
+                    No locations found
+                  </h3>
+                  <p className="text-muted-foreground mt-2 max-w-xs">
+                    We couldn't find any results matching your current filters
+                    or search radius.
+                  </p>
+                  <FunctionalButton
+                    variant="outline"
+                    className="mt-6"
+                    onClick={resetFilters}
+                  >
+                    Clear all filters
+                  </FunctionalButton>
+                </div>
+              )}
+              <SearchResultsPages
+                curPage={page}
+                setCurPage={setPage}
+                totalPages={totalPages}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">
+                    Show:
+                  </span>
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(val) => setPageSize(Number(val))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="10" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </SearchResultsPages>
+            </>
           )}
-          {isLoading && <Loader />}
         </Card>
       )}
       {errorData && (

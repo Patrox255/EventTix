@@ -1,7 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import L, { latLng } from "leaflet";
-import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import "leaflet/dist/leaflet.css";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
@@ -9,7 +16,7 @@ import { isEqual } from "lodash";
 import type { ILocationCoordinates } from "./location/GetMyLocation";
 import { renderToString } from "react-dom/server";
 import { MapPin, type LucideIcon } from "lucide-react";
-import { testCtx } from "./location/LocationSearchMapComponent";
+import Loader from "./Loader";
 
 const DEFAULT_ICON = L.icon({
   iconUrl: markerIcon,
@@ -33,24 +40,32 @@ function ResizeMap() {
   return null;
 }
 
-function SetBounds<T extends ILocationCoordinates>({
+function SetBounds<T extends MapComponentLocation>({
   locations,
+  isLoading,
+  omitReactingToChangeOfSpecificLocationsIdsStable,
 }: {
-  locations: T[];
+  locations?: T[];
+  isLoading?: boolean;
+  omitReactingToChangeOfSpecificLocationsIdsStable?: string[];
 }) {
   const map = useMap();
-  const prevLocationsRef = useRef<T[]>(undefined);
-  const { isLoading } = useContext(testCtx);
+  const prevTrackedLocationsRef = useRef<T[]>(undefined);
 
   useEffect(() => {
-    console.log(
-      isLoading,
-      JSON.stringify(prevLocationsRef.current),
-      JSON.stringify(locations),
-      isEqual(prevLocationsRef.current, locations),
+    // Here I only react to changes of locations that are not in the omitReactingToChangeOfSpecificLocationsIds list, therefore
+    // if only the locations in that list change, I do not change the current map view to include all of the locations, as
+    // for example one can change their location and then I do not want to trigger this view change.
+    const onlyTrackedLocations = locations?.filter(
+      (loc) =>
+        !omitReactingToChangeOfSpecificLocationsIdsStable?.includes(loc.id),
     );
-    if (isEqual(prevLocationsRef.current, locations)) return;
-    prevLocationsRef.current = locations;
+    if (
+      isLoading ||
+      isEqual(prevTrackedLocationsRef.current, onlyTrackedLocations)
+    )
+      return;
+    prevTrackedLocationsRef.current = onlyTrackedLocations;
     if (!locations || locations.length === 0) return;
 
     const points = locations
@@ -69,7 +84,12 @@ function SetBounds<T extends ILocationCoordinates>({
       padding: [50, 50],
       maxZoom: 15,
     });
-  }, [isLoading, locations, map]);
+  }, [
+    isLoading,
+    locations,
+    map,
+    omitReactingToChangeOfSpecificLocationsIdsStable,
+  ]);
 
   return null;
 }
@@ -119,12 +139,27 @@ export const defaultCustomIconForMarkerGenerator =
 
 const DEFAULT_CENTER = [52.23, 21.01];
 
-const MapComponent = <
-  T extends ILocationCoordinates & {
-    header: string;
-    id: string;
-  },
->({
+export type mapComponentOnClick = (coords: ILocationCoordinates) => void;
+
+const MapClickHandler = ({
+  onClick,
+}: {
+  onClick?: (coords: ILocationCoordinates) => void;
+}) => {
+  useMapEvents({
+    click(e) {
+      onClick?.({ latitude: e.latlng.lat, longitude: e.latlng.lng });
+    },
+  });
+  return null;
+};
+
+export type MapComponentLocation = ILocationCoordinates & {
+  header: string;
+  id: string;
+};
+
+const MapComponent = <T extends MapComponentLocation>({
   locations,
   iconGenerator = defaultCustomIconForMarkerGenerator({
     Icon: MapPin,
@@ -132,52 +167,65 @@ const MapComponent = <
     size: 32,
   }),
   children,
+  isLoading,
+  onClick,
+  setBoundsOmitReactingToSpecificLocationsIdsStable,
 }: {
   locations?: T[];
   iconGenerator?: customIconForMarkerFn<T>;
   children?: ReactNode;
+  isLoading?: boolean;
+  onClick?: mapComponentOnClick;
+  setBoundsOmitReactingToSpecificLocationsIdsStable?: string[];
 }) => {
   return (
-    <MapContainer
-      center={latLng(DEFAULT_CENTER[0], DEFAULT_CENTER[1])}
-      zoom={6}
-      style={{ height: "100%", width: "100%" }}
-    >
-      <ResizeMap />
-      <SetBounds
-        locations={
-          locations?.map((loc) => ({
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-          })) || []
-        }
-      />
-      {children}
+    <div className="relative h-full w-full">
+      {isLoading && (
+        <div className="absolute w-full h-full inset-0 z-20 bg-white/40 backdrop-blur-[1px] flex items-center justify-center transition-opacity duration-300">
+          <Loader />
+        </div>
+      )}
+      <MapContainer
+        center={latLng(DEFAULT_CENTER[0], DEFAULT_CENTER[1])}
+        zoom={6}
+        style={{ height: "100%", width: "100%" }}
+      >
+        <ResizeMap />
+        <SetBounds
+          locations={locations}
+          isLoading={isLoading}
+          omitReactingToChangeOfSpecificLocationsIdsStable={
+            setBoundsOmitReactingToSpecificLocationsIdsStable
+          }
+        />
+        <MapClickHandler onClick={onClick} />
+        {children}
 
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
 
-      {locations?.map((loc) => {
-        const position =
-          loc.latitude && loc.longitude
-            ? latLng(loc.latitude, loc.longitude)
-            : null;
+        {locations?.map((loc) => {
+          const position =
+            loc.latitude && loc.longitude
+              ? latLng(loc.latitude, loc.longitude)
+              : null;
 
-        if (!position) return null;
+          if (!position) return null;
 
-        return (
-          <Marker key={loc.id} position={position} icon={iconGenerator(loc)}>
-            <Popup>
-              <div className="p-1">
-                <h3 className="font-bold">{loc.header}</h3>
-              </div>
-            </Popup>
-          </Marker>
-        );
-      })}
-    </MapContainer>
+          return (
+            <Marker key={loc.id} position={position} icon={iconGenerator(loc)}>
+              <Popup>
+                <div className="p-1">
+                  <h3 className="font-bold">{loc.header}</h3>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+    </div>
   );
 };
 

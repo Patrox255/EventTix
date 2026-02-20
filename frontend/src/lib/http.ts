@@ -20,7 +20,6 @@ const generateErrorToastWhenQueryError = (
 export const client = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
-      console.log(`queryMeta: ${query.meta}`);
       generateErrorToastWhenQueryError(
         extractErrorData(error as AxiosError<ApiErrorData>) || {},
         query.meta || {},
@@ -29,7 +28,6 @@ export const client = new QueryClient({
   }),
   mutationCache: new MutationCache({
     onError: (error, _, __, mutation) => {
-      console.log(`mutationMeta: ${mutation.meta}`);
       generateErrorToastWhenQueryError(
         extractErrorData(error as AxiosError<ApiErrorData>) || {},
         mutation.meta || {},
@@ -37,6 +35,8 @@ export const client = new QueryClient({
     },
   }),
 });
+
+export type tanstackBackendErrorType = AxiosError<ApiErrorData>;
 
 export interface ApiErrorData {
   error?: string;
@@ -61,7 +61,13 @@ export const initCSRF = async () => {
 
 export type searchFilterSerializedType = string;
 
-export interface ILocationSearchFiltersSerialized extends Record<string, string> {
+export interface IPageableResourceSearchFiltersSeriazliedBase {
+  page: searchFilterSerializedType;
+  size: searchFilterSerializedType;
+}
+
+export interface ILocationSearchFiltersSerialized
+  extends Record<string, string>, IPageableResourceSearchFiltersSeriazliedBase {
   city: searchFilterSerializedType;
   latitude: searchFilterSerializedType;
   longitude: searchFilterSerializedType;
@@ -75,16 +81,20 @@ export interface PageableResponse<T> {
   content: T[];
 }
 
-export interface ISearchResultsLocationDto {
+export interface ILocationDto {
   id: string;
   name: string;
   city: string;
   address: string;
   postalCode: string;
-  distanceInKm: number | null;
   maxCapacity: number;
   latitude: number;
   longitude: number;
+  subdivisionIds: string[];
+}
+
+export interface ISearchResultsLocationDto extends ILocationDto {
+  distanceInKm: number | null;
 }
 
 export type IGetLocationsResponse = PageableResponse<ISearchResultsLocationDto>;
@@ -105,4 +115,66 @@ export const getLocations = async (
 ) => {
   const params = createSearchParams(filters);
   return api.get("/locations", { params, signal });
+};
+
+export const getLocationById = async (id: string, signal: AbortSignal) => {
+  const data = await api.get<ILocationDto>(`/locations/${id}`, { signal });
+  return data.data;
+};
+
+export interface ILocationSeatDto {
+  id: string;
+  seatNumber: string;
+  coordinateX: number;
+  coordinateY: number;
+}
+
+export interface ILocationGridCell {
+  x: number;
+  y: number;
+}
+
+export interface ILocationGridDefinition {
+  x: number;
+  y: number;
+}
+
+export interface ILocationSeatedSectionDto {
+  id: string;
+  name: string;
+  active: boolean;
+  gridCells: ILocationGridCell[];
+  seats: ILocationSeatDto[];
+  color: string;
+}
+
+export interface ILocationStandingSectionDto {
+  id: string;
+  name: string;
+  maxCapacity: number;
+  active: boolean;
+  gridCells: ILocationGridCell[];
+  color: string;
+}
+
+export interface ILocationSectionSubdivisionDto {
+  id: string;
+  active: boolean;
+  gridDefinition: ILocationGridDefinition;
+  maxCapacity: number;
+  seatedSections: ILocationSeatedSectionDto[];
+  standingSections: ILocationStandingSectionDto[];
+}
+
+export const getLocationSectionSubdivisionById = async (
+  id: string,
+  signal: AbortSignal,
+) => {
+  const data = await api.get<ILocationSectionSubdivisionDto>(
+    `/location-section-subdivisions/${id}`,
+    {
+      signal,
+    },
+  );
+  return data.data;
 };

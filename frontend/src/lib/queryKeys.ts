@@ -1,1 +1,13 @@
+import type { ILocationSearchFiltersSerialized } from "./http";
+
 export const getAuthUserQueryKey = () => ["authUser"];
+export const getLocationByIdQueryKey = (locationId: string) => [
+  "location",
+  locationId,
+];
+export const getLocationsQueryKey = (
+  filters: ILocationSearchFiltersSerialized,
+) => ["locations", filters];
+export const getLocationSectionSubdivisionByIdQueryKey = (
+  subdivisionId: string,
+) => ["locationSectionSubdivision", subdivisionId];

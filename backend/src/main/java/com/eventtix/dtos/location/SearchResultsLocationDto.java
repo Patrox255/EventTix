@@ -2,6 +2,8 @@ package com.eventtix.dtos.location;
 
 import lombok.Data;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -15,4 +17,5 @@ public class SearchResultsLocationDto {
     private Double longitude;
     private Integer maxCapacity;
     private Double distanceInKm;
+    private List<Long> subdivisionIds = new ArrayList<>();
 }

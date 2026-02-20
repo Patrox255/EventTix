@@ -13,7 +13,9 @@ import java.util.List;
 @Setter
 @ToString
 public class StandingSectionDto implements Serializable {
+    private Long id;
     private String name;
+    private String color;
     private Integer maxCapacity;
     private Boolean active = true;
     private List<GridCell> gridCells = new ArrayList<>();

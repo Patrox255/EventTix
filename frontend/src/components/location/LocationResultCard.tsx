@@ -1,6 +1,7 @@
 import { MapIcon, MapPin, Navigation, Users } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import type { ISearchResultsLocationDto } from "@/lib/http";
+import IconBase from "../IconBase";
 
 export const LocationResultCard = ({
   location,
@@ -8,14 +9,14 @@ export const LocationResultCard = ({
   location: ISearchResultsLocationDto;
 }) => {
   return (
-    <Card className="cursor-pointer border-l-4 border-l-primary mx-auto">
+    <Card className="cursor-pointer border-l-4 border-l-primary mx-auto hover:shadow-lg transition-all duration-300 hover:border-l-primary/50 hover:bg-accent/80">
       <CardContent className="p-5">
         <div className="flex justify-between items-start">
           <div className="space-y-1">
             <h3 className="text-xl font-bold text-primary">{location.name}</h3>
-            <div className="flex items-center text-muted-foreground text-sm">
-              <MapPin className="w-4 h-4 mr-1" />
-              <span>
+            <div className="flex items-center">
+              <IconBase Icon={MapPin} noBg />
+              <span className="ml-1 text-muted-foreground text-sm">
                 {location.city}, {location.address}
               </span>
             </div>
@@ -31,9 +32,7 @@ export const LocationResultCard = ({
 
         <div className="mt-6 flex items-center gap-6">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Users className="w-4 h-4 text-primary" />
-            </div>
+            <IconBase Icon={Users} />
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">
                 Max Capacity
@@ -45,9 +44,7 @@ export const LocationResultCard = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <MapIcon className="w-4 h-4 text-primary" />
-            </div>
+            <IconBase Icon={MapIcon} />
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">
                 Coordinates

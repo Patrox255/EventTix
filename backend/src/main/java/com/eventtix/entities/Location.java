@@ -7,6 +7,7 @@ import lombok.ToString;
 import org.locationtech.jts.geom.Point;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,4 +49,17 @@ public class Location {
     @ToString.Exclude
     private Set<LocationSectionSubdivision> locationSectionSubdivisions = new LinkedHashSet<>();
 
+    public Integer getSubdivisionsMaxCapacity() {
+        return getLocationSectionSubdivisions()
+                .stream()
+                .map(LocationSectionSubdivision::getMaxCapacity)
+                .max(Integer::compareTo).orElse(0);
+    }
+
+    public List<Long> getLocationSectionSubdivisionsIds() {
+        return getLocationSectionSubdivisions()
+                .stream()
+                .map(LocationSectionSubdivision::getId)
+                .toList();
+    }
 }

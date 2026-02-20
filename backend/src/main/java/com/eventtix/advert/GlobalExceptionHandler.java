@@ -3,12 +3,15 @@ package com.eventtix.advert;
 import com.eventtix.dtos.ErrorDto;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.exc.InvalidFormatException;
 
@@ -38,7 +41,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorDto> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
-        Map<String, List<String>> errors = new HashMap<>();
         String fieldName = "unknown field";
         String message = "Invalid format";
 
@@ -48,9 +50,19 @@ public class GlobalExceptionHandler {
             }
             message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ife.getValue(), ife.getTargetType().getSimpleName(), fieldName);
         }
-        errors.put(fieldName, new ArrayList<>(List.of(message)));
-        return ResponseEntity.badRequest().body(new ErrorDto(null, errors));
-//        return ResponseEntity.badRequest().body(new ErrorDto("You haven't provided all the required data for the request to the server!"));
+        return ResponseEntity.badRequest().body(new ErrorDto(message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorDto> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
+        String fieldName = ex.getName();
+        String fieldType = ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown";
+        String message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ex.getValue(), fieldType, fieldName);
+
+        if (ex.getParameter().hasParameterAnnotation(PathVariable.class))
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorDto(message));
+
+        return ResponseEntity.badRequest().body(new ErrorDto(message));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

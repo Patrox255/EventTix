@@ -31,13 +31,20 @@ export default function Header() {
         <div className="font-bold text-xl h-full">
           <Link to="/" className="h-full">
             <img
-              src="EventTixLogo.png"
+              src="/EventTixLogo.png"
               alt="EventTix Logo"
-              className="fill h-full rounded-3xl"
+              className="fill h-full rounded-3xl object-contain"
             />
           </Link>
         </div>
         <nav className="flex items-center gap-6">
+          <FunctionalButton
+            variant="ghost"
+            onClick={() => router.navigate("/locations", { replace: true })}
+            className="text-md"
+          >
+            Browse locations
+          </FunctionalButton>
           {!curUser ? (
             <FunctionalButton
               onClick={() => router.navigate("/login", { replace: true })}

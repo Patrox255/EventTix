@@ -13,6 +13,7 @@ import java.util.Set;
 @Setter
 @ToString
 public class LocationSectionSubdivisionDto implements Serializable {
+    private Long id;
     private String name;
     private Boolean active = true;
     private GridDefinition gridDefinition;

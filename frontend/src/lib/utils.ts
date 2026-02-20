@@ -1,7 +1,12 @@
-import type { AxiosError } from "axios";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { ApiErrorData } from "./http";
+import type { tanstackBackendErrorType } from "./http";
+import {
+  deserializeNumberStable,
+  serializeNumberStable,
+  type deserializeType,
+  type serializeType,
+} from "@/hooks/useManageDebouncedAndSavedVal";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -16,7 +21,7 @@ export const getCookie = (name: string) => {
 export const timeout = async (ms: number) =>
   await new Promise((resolve) => setTimeout(resolve, ms));
 
-export const extractErrorData = (error: AxiosError<ApiErrorData> | null) => {
+export const extractErrorData = (error: tanstackBackendErrorType | null) => {
   return error?.response?.data || null;
 };
 
@@ -42,4 +47,15 @@ export const numberValToInputLabelString = (val: number) =>
 export const stringValFromInputLabelToNumber = (val: string) => {
   const num = Number(val);
   return num;
+};
+
+export const serializePageNumberStable: serializeType<number> = (
+  val?: number,
+) => {
+  return serializeNumberStable(val ? val - 1 : val);
+};
+
+export const deserializePageNumberStable: deserializeType<number> = (str) => {
+  const num = deserializeNumberStable(str);
+  return num !== undefined ? num + 1 : undefined;
 };
