@@ -1,5 +1,6 @@
 package com.eventtix.dtos.location;
 
+import com.eventtix.entities.GridDefinition;
 import com.eventtix.validators.HexColor;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -22,6 +23,10 @@ public class CreateSeatedSectionRequest implements Serializable {
     @Valid
     @NotEmpty(message = "At least one grid cell is required")
     private List<@Valid GridCellDto> gridCells;
+
+    @Valid
+    @NotNull(message = "Grid definition of the seated section is required")
+    private GridDefinitionDto gridDefinition;
 
     private Long locationSectionSubdivisionId;
 

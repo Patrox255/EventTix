@@ -1,5 +1,6 @@
 package com.eventtix.entities;
 
+import com.eventtix.dtos.location.LocationListSubdivsionInfoDto;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -56,10 +57,10 @@ public class Location {
                 .max(Integer::compareTo).orElse(0);
     }
 
-    public List<Long> getLocationSectionSubdivisionsIds() {
+    public List<LocationListSubdivsionInfoDto> getLocationSectionSubdivisionsIds() {
         return getLocationSectionSubdivisions()
                 .stream()
-                .map(LocationSectionSubdivision::getId)
+                .map(LocationSectionSubdivision::toLocationListSubdivisionInfoDto)
                 .toList();
     }
 }

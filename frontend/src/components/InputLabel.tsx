@@ -1,6 +1,7 @@
 import { Input } from "./ui/input";
 import type { ReactNode } from "react";
 import { Label } from "./ui/label";
+import { cn } from "@/lib/utils";
 
 export default function InputLabel({
   htmlFor,
@@ -9,6 +10,7 @@ export default function InputLabel({
   inputProps,
   onChange,
   val,
+  className,
 }: {
   htmlFor: string;
   visibleLabel?: ReactNode;
@@ -16,9 +18,12 @@ export default function InputLabel({
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   onChange?: (newVal: string) => void;
   val?: string;
+  className?: string;
 }) {
+  const classNameToSet = cn("flex flex-col gap-2 items-center", className);
+
   return (
-    <article className="flex flex-col gap-2 items-center">
+    <article className={classNameToSet}>
       <Label htmlFor={htmlFor}>{visibleLabel}</Label>
       <Input
         name={fieldName}

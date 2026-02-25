@@ -11,3 +11,12 @@ export const getLocationsQueryKey = (
 export const getLocationSectionSubdivisionByIdQueryKey = (
   subdivisionId: string,
 ) => ["locationSectionSubdivision", subdivisionId];
+export const getSeatedSectionSeatsDataByIdQueryKey = (
+  seatedSectionId: string,
+  subdivisionId: string,
+) => [
+  "locationSectionSubdivision",
+  subdivisionId,
+  "seatedSection",
+  seatedSectionId,
+];

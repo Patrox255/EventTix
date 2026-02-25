@@ -1,5 +1,6 @@
 package com.eventtix.entities;
 
+import com.eventtix.dtos.location.LocationListSubdivsionInfoDto;
 import com.eventtix.exceptions.location.*;
 import jakarta.persistence.*;
 import lombok.*;
@@ -42,7 +43,6 @@ public class LocationSectionSubdivision {
     private Integer maxCapacity = 0;
 
     @JdbcTypeCode(SqlTypes.JSON)
-
     @Column(name="grid_width_height", columnDefinition = "jsonb")
     private GridDefinition gridDefinition;
 
@@ -136,5 +136,9 @@ public class LocationSectionSubdivision {
                 .map(StandingSection::getMaxCapacity)
                 .reduce(0, Integer::sum);
         maxCapacity = seatedCapacity + standingCapacity;
+    }
+
+    public LocationListSubdivsionInfoDto toLocationListSubdivisionInfoDto() {
+        return new LocationListSubdivsionInfoDto(id, name);
     }
 }

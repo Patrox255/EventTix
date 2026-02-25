@@ -14,6 +14,7 @@ import ErrorAlert from "../ErrorAlert";
 import { extractErrorData } from "@/lib/utils";
 import IconBase from "../IconBase";
 import LocationSubdivision from "./LocationSubdivision";
+import LocationSubdivisionCreateCtxProvider from "@/store/LocationSubdivisionCreateCtx";
 
 export const LocationOverview = ({
   locationFromProps,
@@ -150,7 +151,9 @@ export const LocationOverview = ({
           </FunctionalButton>
         </CardContent>
       </Card>
-      <LocationSubdivision location={location} />
+      <LocationSubdivisionCreateCtxProvider canCreate>
+        <LocationSubdivision location={location} />
+      </LocationSubdivisionCreateCtxProvider>
     </article>
   );
 };

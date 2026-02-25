@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Data
 public class CreateLocationSectionSubdivisionRequest {
-//    @org.hibernate.validator.constraints.UUID(message = "Location ID must be a valid UUID")
     @NotNull(message = "Location ID is required")
     private UUID locationId;
 

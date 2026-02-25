@@ -7,7 +7,6 @@ import com.eventtix.dtos.location.LocationDto;
 import com.eventtix.dtos.location.SearchResultsLocationDto;
 import com.eventtix.entities.Location;
 import com.eventtix.entities.LocationManager;
-import com.eventtix.entities.LocationSectionSubdivision;
 import com.eventtix.exceptions.location.LocationNotFoundException;
 import com.eventtix.exceptions.location.SimilarLocationHasAlreadyBeenCreatedException;
 import com.eventtix.mappers.location.LocationMapper;
@@ -62,7 +61,7 @@ public class LocationService {
         var locationEntity = locationRepository.findById(id).orElseThrow(LocationNotFoundException::new);
         var locationDto = locationMapper.toDto(locationEntity);
         locationDto.setMaxCapacity(locationEntity.getSubdivisionsMaxCapacity());
-        locationDto.setSubdivisionsIds(locationEntity.getLocationSectionSubdivisionsIds());
+        locationDto.setSubdivisionsInfo(locationEntity.getLocationSectionSubdivisionsIds());
 
         return locationDto;
     }
@@ -92,7 +91,7 @@ public class LocationService {
                     }
 
                     mapped.setMaxCapacity(loc.getSubdivisionsMaxCapacity());
-                    mapped.setSubdivisionIds(loc.getLocationSectionSubdivisionsIds());
+                    mapped.setSubdivisionsInfo(loc.getLocationSectionSubdivisionsIds());
                     return mapped;
                 })
                 .toList());

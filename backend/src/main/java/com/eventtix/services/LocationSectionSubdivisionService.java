@@ -1,9 +1,6 @@
 package com.eventtix.services;
 
-import com.eventtix.dtos.location.CreateLocationSectionSubdivisionRequest;
-import com.eventtix.dtos.location.CreateSeatRequest;
-import com.eventtix.dtos.location.CreateSeatedSectionRequest;
-import com.eventtix.dtos.location.CreateStandingSectionRequest;
+import com.eventtix.dtos.location.*;
 import com.eventtix.entities.LocationSectionSubdivision;
 import com.eventtix.entities.Seat;
 import com.eventtix.entities.SeatedSection;
@@ -18,7 +15,9 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -151,6 +150,17 @@ public class LocationSectionSubdivisionService {
         );
     }
 
+    // This only includes seats amount for seated sections in order to reduce the load required for fetching many seats data
+    public LocationSectionSubdivisionDto getLocationSectionSubdivisionDtoOnlyWithSeatedSectionsSeatsAmountById(Long id) {
+        var subdivision = locationSectionSubdivisionRepository.getLocationSectionSubdivisionByIdWithNestedSectionsData(id).orElseThrow(
+                () -> new LocationSectionSubdivisionNotFoundException(id)
+        );
+        var dto = locationSectionSubdivisionMapper.toDto(subdivision);
+        var seatedSections = seatedSectionRepository.getSeatedSectionsDtosBasedOnRelatedSubdivisionId(id);
+        dto.setSeatedSections(new HashSet<>(seatedSections));
+        return dto;
+    }
+
     // Should be called after each noticeable change to the subdivision's capacity with transactional annotation to make
     // sure that the changes are visible within the method's scope and the max capacity is properly recalculated and saved to the database
     public void recalculateMaxCapacity(Long locationSectionSubdivisionId, LocationSectionSubdivision locationSectionSubdivisionWithNestedSectionsData) {
@@ -163,4 +173,25 @@ public class LocationSectionSubdivisionService {
         locationSectionSubdivisionWithNestedSectionsData.recalculateMaxCapacity();
         locationSectionSubdivisionRepository.save(locationSectionSubdivisionWithNestedSectionsData);
     }
+
+    public SeatedSection getSeatedSectionWithSeatsById(Long seatedSectionId) {
+        var seatedSection = seatedSectionRepository.getSeatedSectionByIdWithSeatsData(seatedSectionId).orElseThrow(
+                () -> new SeatedSectionNotFoundException(seatedSectionId)
+        );
+        return seatedSection;
+    }
+
+    public SeatedSection getSeatedSectionWithSeatsWithinSubdivisionById(Long seatedSectionId, Long locationSectionSubdivisionId) {
+        var locationSectionSubdivision = locationSectionSubdivisionRepository.getLocationSectionSubdivisionByIdWithNestedSectionsData(locationSectionSubdivisionId).orElseThrow(
+                () -> new LocationSectionSubdivisionNotFoundException(locationSectionSubdivisionId)
+        );
+        if (!locationSectionSubdivision.getSeatedSections()
+                .stream()
+                .anyMatch(sr -> sr.getId().equals(seatedSectionId)))
+        {
+            throw new SeatedSectionNotFoundException(seatedSectionId, locationSectionSubdivision);
+        }
+        var seatedSection = getSeatedSectionWithSeatsById(seatedSectionId);
+        return seatedSection;
+     }
 }

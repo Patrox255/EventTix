@@ -17,5 +17,5 @@ public class SearchResultsLocationDto {
     private Double longitude;
     private Integer maxCapacity;
     private Double distanceInKm;
-    private List<Long> subdivisionIds = new ArrayList<>();
+    private List<LocationListSubdivsionInfoDto> subdivisionsInfo = new ArrayList<>();
 }

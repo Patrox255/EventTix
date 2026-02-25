@@ -1,29 +1,39 @@
-import type { ILocationGridCell } from "@/lib/http";
+import {
+  LocationSubdivisionSectionsInfoCtx,
+  type LocationSubdivisionSectionsType,
+} from "@/store/LocationSubdivisionSectionsInfoCtx";
+import { useContext } from "react";
+import LocationSubdivisionGridCell from "./LocationSubdivisionGridCell";
+import type { ILocationGridCell } from "@/lib/zodValidationSchemas";
 
 export default function LocationSubdivisionGridSection({
   id,
   cells,
   color,
   cellSize = 24,
+  type,
 }: {
   id: string;
   cells: ILocationGridCell[];
   color: string;
   cellSize?: number;
+  type: LocationSubdivisionSectionsType;
 }) {
-  return cells.map((cell) => (
-    <div
+  const { activeSectionEntry } = useContext(LocationSubdivisionSectionsInfoCtx);
+  const isHovered =
+    activeSectionEntry !== null &&
+    activeSectionEntry.section?.id === id &&
+    activeSectionEntry.type === type;
+
+  return cells.map((cell, index) => (
+    <LocationSubdivisionGridCell
       key={`${id}-${cell.x}-${cell.y}`}
-      className="absolute z-10 opacity-40"
-      style={{
-        left: cell.x * cellSize,
-        top: cell.y * cellSize,
-        width: cellSize,
-        height: cellSize,
-        backgroundColor: color,
-        opacity: 0.5,
-        border: `1px solid ${color}`,
-      }}
+      x={cell.x}
+      y={cell.y}
+      isHovered={isHovered}
+      cellSize={cellSize}
+      color={color}
+      overallIndex={index}
     />
   ));
 }

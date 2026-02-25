@@ -3,6 +3,10 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { extractErrorData } from "./utils";
 import type { AxiosError } from "axios";
+import type {
+  ILocationSeatedSectionWithSeatsDto,
+  ILocationSectionSubdivisionDto,
+} from "./zodValidationSchemas";
 
 const generateErrorToastWhenQueryError = (
   error: ApiErrorData,
@@ -81,6 +85,11 @@ export interface PageableResponse<T> {
   content: T[];
 }
 
+export interface ILocationsListSubdivisionInfo {
+  id: string;
+  name: string;
+}
+
 export interface ILocationDto {
   id: string;
   name: string;
@@ -90,7 +99,7 @@ export interface ILocationDto {
   maxCapacity: number;
   latitude: number;
   longitude: number;
-  subdivisionIds: string[];
+  subdivisionsInfo: ILocationsListSubdivisionInfo[];
 }
 
 export interface ISearchResultsLocationDto extends ILocationDto {
@@ -122,49 +131,65 @@ export const getLocationById = async (id: string, signal: AbortSignal) => {
   return data.data;
 };
 
-export interface ILocationSeatDto {
-  id: string;
-  seatNumber: string;
-  coordinateX: number;
-  coordinateY: number;
-}
+// export interface ILocationSeatDto {
+//   id: string;
+//   seatNumber: string;
+//   coordinateX: number;
+//   coordinateY: number;
+// }
 
-export interface ILocationGridCell {
-  x: number;
-  y: number;
-}
+// export interface ILocationGridCell {
+//   x: number;
+//   y: number;
+// }
 
-export interface ILocationGridDefinition {
-  x: number;
-  y: number;
-}
+// export interface ILocationGridDefinition {
+//   x: number;
+//   y: number;
+// }
 
-export interface ILocationSeatedSectionDto {
-  id: string;
-  name: string;
-  active: boolean;
-  gridCells: ILocationGridCell[];
-  seats: ILocationSeatDto[];
-  color: string;
-}
+// export interface ILocationSeatedSectionDtoBase {
+//   id: string;
+//   name: string;
+//   active: boolean;
+//   gridCells: ILocationGridCell[];
+//   gridDefinition: ILocationGridDefinition;
+//   color: string;
+// }
 
-export interface ILocationStandingSectionDto {
-  id: string;
-  name: string;
-  maxCapacity: number;
-  active: boolean;
-  gridCells: ILocationGridCell[];
-  color: string;
-}
+// export interface ILocationSeatedSectionDto extends ILocationSeatedSectionDtoBase {
+//   seatsNumber: number;
+// }
 
-export interface ILocationSectionSubdivisionDto {
-  id: string;
-  active: boolean;
-  gridDefinition: ILocationGridDefinition;
-  maxCapacity: number;
-  seatedSections: ILocationSeatedSectionDto[];
-  standingSections: ILocationStandingSectionDto[];
-}
+// export interface ILocationSeatedSectionWithSeatsDto extends ILocationSeatedSectionDtoBase {
+//   seats: ILocationSeatDto[];
+// }
+
+// export interface ILocationStandingSectionDto {
+//   id: string;
+//   name: string;
+//   maxCapacity: number;
+//   active: boolean;
+//   gridCells: ILocationGridCell[];
+//   color: string;
+// }
+
+// export interface ILocationSectionSubdivisionBaseDto {
+//   id: string;
+//   name: string;
+//   active: boolean;
+//   gridDefinition: ILocationGridDefinition;
+//   maxCapacity: number;
+//   standingSections: ILocationStandingSectionDto[];
+// }
+
+// export interface ILocationSectionSubdivisionDto extends ILocationSectionSubdivisionBaseDto {
+//   seatedSections: ILocationSeatedSectionDto[];
+// }
+
+// export interface ILocationSectionSubdivisionCreateDto extends ILocationSectionSubdivisionBaseDto {
+//   seatedSections: ILocationSeatedSectionWithSeatsDto[];
+// }
 
 export const getLocationSectionSubdivisionById = async (
   id: string,
@@ -177,4 +202,16 @@ export const getLocationSectionSubdivisionById = async (
     },
   );
   return data.data;
+};
+
+export const getSeatedSectionSeatsDataById = async (
+  seatedSectionId: string,
+  subdivisionId: string,
+  signal: AbortSignal,
+) => {
+  const data = await api.get<ILocationSeatedSectionWithSeatsDto>(
+    `/location-section-subdivisions/${subdivisionId}/seated-sections/${seatedSectionId}`,
+    { signal },
+  );
+  return data?.data;
 };

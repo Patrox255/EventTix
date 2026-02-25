@@ -7,6 +7,9 @@ import {
   type deserializeType,
   type serializeType,
 } from "@/hooks/useManageDebouncedAndSavedVal";
+import type { createdSubdivisions } from "@/store/LocationSubdivisionCreateCtx";
+import type { ILocationUnknownSection } from "./zodValidationSchemas";
+import type { LocationSubdivisionSectionsType } from "@/store/LocationSubdivisionSectionsInfoCtx";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -59,3 +62,68 @@ export const deserializePageNumberStable: deserializeType<number> = (str) => {
   const num = deserializeNumberStable(str);
   return num !== undefined ? num + 1 : undefined;
 };
+
+export const hexToRgba = (hex: string, alpha: number) => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+export const determineNextName = (curNames: string[], baseName: string) => {
+  let maxIndex: number | null = null;
+
+  const nameRegex = new RegExp(`^${baseName}(?:\\s+(\\d+))?$`, "i");
+
+  curNames.forEach((name) => {
+    const match = name.match(nameRegex);
+    if (match) {
+      const index =
+        match[1] && !isNaN(parseInt(match[1])) ? parseInt(match[1]) : null;
+      maxIndex = index === null ? 0 : index;
+    }
+  });
+
+  return `${baseName}${maxIndex !== null ? ` ${maxIndex + 1}` : ""}`;
+};
+
+export const determineNextCreatedSubdivisionName = (
+  curSubdivisions: createdSubdivisions,
+) => {
+  const curNames = curSubdivisions.map((sub) => sub.name);
+  return determineNextName(curNames, "New Subdivision");
+};
+
+export const determineNextSectionName = (
+  curSections: ILocationUnknownSection[],
+  type: LocationSubdivisionSectionsType,
+) => {
+  const baseName =
+    type === "seated" ? "New Seated Section" : "New Standing Section";
+  const curNames = curSections.map((section) => section.name);
+  return determineNextName(curNames, baseName);
+};
+
+export const generateNewNumberId = <T extends { id: string }>(
+  existingIdsObjs: T[],
+) => {
+  const existingIds = existingIdsObjs.map((obj) => obj.id);
+  const numberIds = existingIds
+    .map((id) => parseInt(id))
+    .filter((num) => !isNaN(num));
+  const maxId = numberIds.length > 0 ? Math.max(...numberIds) : -1;
+  return String(maxId + 1);
+};
+
+export const LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS = [
+  "#3b82f6",
+  "#10b981",
+  "#f59e0b",
+  "#ef4444",
+  "#8b5cf6",
+  "#00d8e3",
+  "#f43f5e",
+  "#84cc16",
+  "#a855f7",
+  "#64748b",
+];

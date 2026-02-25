@@ -1,6 +1,7 @@
 package com.eventtix.dtos.location;
 
 import com.eventtix.entities.GridCell;
+import com.eventtix.entities.GridDefinition;
 import lombok.*;
 
 import java.io.Serializable;
@@ -19,6 +20,7 @@ public class SeatedSectionDto implements Serializable {
     private String name;
     private String color;
     private Boolean active = true;
+    private GridDefinition gridDefinition;
+    private Long seatsNumber;
     private List<GridCell> gridCells = new ArrayList<>();
-    private Set<SeatDto> seats = new LinkedHashSet<>();
 }

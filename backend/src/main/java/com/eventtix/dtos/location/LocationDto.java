@@ -16,6 +16,6 @@ public class LocationDto {
     private Double latitude;
     private Double longitude;
     private Integer maxCapacity;
-    private List<Long> subdivisionsIds = new ArrayList<>();
+    private List<LocationListSubdivsionInfoDto> subdivisionsInfo = new ArrayList<>();
     private List<UUID> relatedEventsIds = new ArrayList<>();
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { isEqual } from "lodash";
+import type { z, ZodTypeAny } from "zod";
 
 const defaultSerializeStable = <T>(val?: T): string => String(val);
 const defaultDeserializeStable = <T>(str: string | null): T | undefined =>
@@ -15,6 +16,27 @@ export const deserializeNumberStable: deserializeType<number> = (str) => {
   if (str === null || str === "") return undefined;
   const num = Number(str);
   return num;
+};
+
+export const serializeObjectStable = <T>(val?: T) => JSON.stringify(val);
+export const genDeserializeObjectStable: <Y extends ZodTypeAny>(
+  zodSchema: Y,
+) => deserializeType<z.infer<Y>> = (zodSchema) => (str) => {
+  if (str === null) return undefined;
+
+  try {
+    const obj = JSON.parse(str);
+    const parsed = zodSchema.safeParse(obj);
+
+    if (parsed.success) {
+      return parsed.data;
+    }
+
+    return undefined;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (_) {
+    return undefined;
+  }
 };
 
 export interface IUseManageDebouncedAndSavedValPropsBesidesValRelated<T> {

@@ -30,6 +30,10 @@ public class SeatedSection {
     private String color;
 
     @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name="grid_definition", columnDefinition = "jsonb")
+    private GridDefinition gridDefinition;
+
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name="occupied_cells", columnDefinition = "jsonb")
     private List<GridCell> gridCells = new ArrayList<>();
 
@@ -50,10 +54,9 @@ public class SeatedSection {
 
     // This method is intended to be used for validating if a seat with specific coordinates can be added to the seated section
     public boolean isValidSeat(Seat seat) {
-        var relatedCoordsCell = gridCells.stream()
-                .filter(cell -> Objects.equals(cell.x(), seat.getCoordinateX()) && Objects.equals(cell.y(), seat.getCoordinateY()))
-                .findFirst();
-        return relatedCoordsCell.isPresent() && !isCellOccupied(relatedCoordsCell.get());
+        return seat.getCoordinateX() >= 0 && seat.getCoordinateX() < gridDefinition.x() &&
+                seat.getCoordinateY() >= 0 && seat.getCoordinateY() < gridDefinition.y() &&
+                !isCellOccupied(new GridCell(seat.getCoordinateX(), seat.getCoordinateY()));
     }
 
     public boolean isCellOccupied(GridCell gridCell) {
