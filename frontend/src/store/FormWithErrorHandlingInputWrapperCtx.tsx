@@ -1,11 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, type ReactNode } from "react";
 import {
   useFormWithErrorHandlingCtx,
   type fieldErrorsVal,
@@ -80,12 +74,17 @@ export default function FormWithErrorHandlingInputWrapperCtxProvider({
     globalSaveFieldValsInLocalStorage,
     formName,
     fieldErrors,
+    fieldsOmittedFromGlobalSave,
   } = useFormWithErrorHandlingCtx();
   const validationErrors = fieldErrors[name];
   const saveFieldValInLocalStorage =
-    saveFieldValsInLocalStorageProps ?? globalSaveFieldValsInLocalStorage;
+    saveFieldValsInLocalStorageProps ??
+    (globalSaveFieldValsInLocalStorage &&
+      !fieldsOmittedFromGlobalSave?.includes(name));
   const saveFieldValInSearchParams =
-    saveFieldValsInSearchParamsProps ?? globalSaveFieldValsInSearchParams;
+    saveFieldValsInSearchParamsProps ??
+    (globalSaveFieldValsInSearchParams &&
+      !fieldsOmittedFromGlobalSave?.includes(name));
   const val = fieldVals?.[name];
   const debouncedVal = debouncedFieldVals?.[name];
   const setValStable = useCallback(
@@ -112,13 +111,6 @@ export default function FormWithErrorHandlingInputWrapperCtxProvider({
     entryName: `${formName}-${name}`,
     defaultValIfNotSavedAtAll: forcedVal,
   });
-
-  console.log(
-    `Rendering input wrapper for ${name} with val: ${val} and debouncedVal: ${debouncedVal}`,
-  );
-  useEffect(() => {
-    console.log(forcedVal);
-  }, [forcedVal]);
 
   return (
     <FormWithErrorHandlingInputWrapperCtx.Provider

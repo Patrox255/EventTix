@@ -1,18 +1,22 @@
 import { Link } from "react-router";
-import { getAuthUser, logoutSuccess } from "@/lib/auth";
+import { logoutSuccess } from "@/lib/auth";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { logout } from "@/lib/http";
+import { getCurrentUserInfo, logout } from "@/lib/http";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FunctionalButton from "./FunctionalButton";
 import { router } from "@/main";
+import Loader from "./Loader";
+
+const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
 
 export default function Header() {
-  const { data: curUser } = useQuery({
+  const { data: curUser, isLoading } = useQuery({
     queryKey: getAuthUserQueryKey(),
-    queryFn: getAuthUser,
-    staleTime: Infinity,
+    queryFn: ({ signal }) => getCurrentUserInfo(signal),
+    staleTime: USER_DATA_FETCH_STALE_TIME,
+    retry: false,
   });
 
   const { mutate: logoutMutation, isPending } = useMutation({
@@ -45,7 +49,9 @@ export default function Header() {
           >
             Browse locations
           </FunctionalButton>
-          {!curUser ? (
+          {isLoading ? (
+            <Loader />
+          ) : !curUser ? (
             <FunctionalButton
               onClick={() => router.navigate("/login", { replace: true })}
             >

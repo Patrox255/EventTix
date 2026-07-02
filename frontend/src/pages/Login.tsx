@@ -23,6 +23,8 @@ const defaultLoginValues: FormWithErrorHandlingDefaultValues = {
   password: "Password1!",
 };
 
+const PASSWORD_FIELD_NAME = "password";
+
 export default function Login() {
   const {
     isPending,
@@ -64,6 +66,8 @@ export default function Login() {
               formName: "login-form",
               apiError: extractErrorData(apiError),
               forcedFieldVals: defaultLoginValues,
+              globalSaveFieldValsInLocalStorage: true,
+              fieldsOmittedFromGlobalSave: [PASSWORD_FIELD_NAME],
             }}
           >
             <FormInputLabel
@@ -72,7 +76,7 @@ export default function Login() {
               placeholder="your username"
             />
             <FormInputLabel
-              fieldName="password"
+              fieldName={PASSWORD_FIELD_NAME}
               visibleName="Password"
               type="password"
             />

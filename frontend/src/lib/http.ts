@@ -1,4 +1,4 @@
-import { api } from "@/axios";
+import { api } from "@/lib/axios";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { extractErrorData } from "./utils";
@@ -59,10 +59,6 @@ export const logout = async () => {
   return api.post("/users/refresh-token/logout");
 };
 
-export const initCSRF = async () => {
-  return api.get("/users/csrf-init");
-};
-
 export type searchFilterSerializedType = string;
 
 export interface IPageableResourceSearchFiltersSeriazliedBase {
@@ -102,6 +98,13 @@ export interface ILocationDto {
   subdivisionsInfo: ILocationsListSubdivisionInfo[];
 }
 
+export interface IUserDto {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+}
+
 export interface ISearchResultsLocationDto extends ILocationDto {
   distanceInKm: number | null;
 }
@@ -124,6 +127,11 @@ export const getLocations = async (
 ) => {
   const params = createSearchParams(filters);
   return api.get("/locations", { params, signal });
+};
+
+export const getCurrentUserInfo = async (signal: AbortSignal) => {
+  const data = await api.get<IUserDto>("/users/me", { signal });
+  return data.data;
 };
 
 export const getLocationById = async (id: string, signal: AbortSignal) => {

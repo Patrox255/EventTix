@@ -16,6 +16,9 @@ interface IFormWithErrorHandlingCtxPropsPart {
   forcedFieldVals?: FormWithErrorHandlingDefaultValues;
   globalSaveFieldValsInLocalStorage?: boolean;
   globalSaveFieldValsInSearchParams?: boolean;
+  // This is useful when we want to save most fields in localStorage or search params, but not all of them.
+  // For example, we might want to save the username but not the password, just like it works in the login form.
+  fieldsOmittedFromGlobalSave?: string[];
 }
 
 type mainErrorType = string | null;
