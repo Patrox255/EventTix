@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 ALTER TABLE public.location
     DROP COLUMN latitude,
     DROP COLUMN longitude,

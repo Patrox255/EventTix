@@ -13,6 +13,7 @@ public class RegisterUserRequest {
     private String username;
 
     @Password
+    @NotBlank(message = "Password cannot be blank")
     private String password;
 
     @NotBlank(message = "Please confirm your password")

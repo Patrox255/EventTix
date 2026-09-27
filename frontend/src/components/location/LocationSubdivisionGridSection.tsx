@@ -19,15 +19,20 @@ export default function LocationSubdivisionGridSection({
   cellSize?: number;
   type: LocationSubdivisionSectionsType;
 }) {
-  const { activeSectionEntry } = useContext(LocationSubdivisionSectionsInfoCtx);
+  const { activeSectionEntry, selectedSectionEntry } = useContext(
+    LocationSubdivisionSectionsInfoCtx,
+  );
   const isHovered =
-    activeSectionEntry !== null &&
-    activeSectionEntry.section?.id === id &&
-    activeSectionEntry.type === type;
+    (activeSectionEntry !== null &&
+      activeSectionEntry.section?.id === id &&
+      activeSectionEntry.type === type) ||
+    (selectedSectionEntry !== null &&
+      selectedSectionEntry.section?.id === id &&
+      selectedSectionEntry.type === type);
 
   return cells.map((cell, index) => (
     <LocationSubdivisionGridCell
-      key={`${id}-${cell.x}-${cell.y}`}
+      key={`${type}-${id}-${cell.x}-${cell.y}`}
       x={cell.x}
       y={cell.y}
       isHovered={isHovered}

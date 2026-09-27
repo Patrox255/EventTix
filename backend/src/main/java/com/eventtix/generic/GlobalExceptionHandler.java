@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,11 +45,20 @@ public class GlobalExceptionHandler {
         String fieldName = "unknown field";
         String message = "Invalid format";
 
-        if (ex.getCause() instanceof InvalidFormatException ife) {
-            if (ife.getPath() != null && !ife.getPath().isEmpty()) {
-                fieldName = ife.getPath().get(0).getPropertyName();
+        switch (ex.getCause()) {
+            case InvalidFormatException ife -> {
+                if (ife.getPath() != null && !ife.getPath().isEmpty()) {
+                    fieldName = ife.getPath().get(0).getPropertyName();
+                }
+                message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ife.getValue(), ife.getTargetType().getSimpleName(), fieldName);
             }
-            message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ife.getValue(), ife.getTargetType().getSimpleName(), fieldName);
+            case MismatchedInputException mie -> {
+                if (mie.getPath() != null && mie.getPath().getFirst() != null) {
+                    fieldName = mie.getPath().getFirst().getPropertyName();
+                }
+                message = String.format("Value for field: %s of invalid format: %s instead of type: %s", fieldName, mie.getCurrentToken().name(), mie.getTargetType() != null ? mie.getTargetType().getSimpleName() : "unknown");
+            }
+            default -> message = "Invalid format for request body. Please check the request body and try again.";
         }
         return ResponseEntity.badRequest().body(new ErrorDto(message));
     }

@@ -1,16 +1,19 @@
 package com.eventtix.locationSectionSubdivision;
 
-import com.eventtix.event.exceptions.*;
-import com.eventtix.event.mappers.LocationSectionSubdivisionMapper;
-import com.eventtix.event.mappers.SeatMapper;
-import com.eventtix.event.mappers.SeatedSectionMapper;
-import com.eventtix.event.mappers.StandingSectionMapper;
+import com.eventtix.location.exceptions.LocationNotFoundException;
+import com.eventtix.location.exceptions.UserNotAllowedToEditLocationDataException;
+import com.eventtix.location.exceptions.UserNotAllowedToEditLocationDataExceptionTypes;
+import com.eventtix.locationSectionSubdivision.mappers.LocationSectionSubdivisionMapper;
+import com.eventtix.locationSectionSubdivision.mappers.SeatMapper;
+import com.eventtix.locationSectionSubdivision.mappers.SeatedSectionMapper;
+import com.eventtix.locationSectionSubdivision.mappers.StandingSectionMapper;
 import com.eventtix.location.*;
 import com.eventtix.locationSectionSubdivision.dtos.*;
 import com.eventtix.locationSectionSubdivision.entities.LocationSectionSubdivision;
 import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
+import com.eventtix.locationSectionSubdivision.exceptions.*;
 import com.eventtix.user.UserNotFoundException;
 import com.eventtix.user.UserRepository;
 import jakarta.transaction.Transactional;
@@ -58,10 +61,10 @@ public class LocationSectionSubdivisionService {
         locationSectionSubdivision.setCreator(creator);
 
         request.getSeatedSectionRequests().forEach(seatedSectionRequest -> {
-            createSeatedSection(seatedSectionRequest, locationSectionSubdivision);
+            createSeatedSection(seatedSectionRequest, locationSectionSubdivision, false);
         });
         request.getStandingSectionRequests().forEach(standingSectionRequest -> {
-            createStandingSection(standingSectionRequest, locationSectionSubdivision);
+            createStandingSection(standingSectionRequest, locationSectionSubdivision, false);
         });
 
         locationSectionSubdivision.checkForOverlapping();
@@ -71,7 +74,8 @@ public class LocationSectionSubdivisionService {
     @Transactional
     public StandingSection createStandingSection(
             CreateStandingSectionRequest request,
-            LocationSectionSubdivision locationSectionSubdivision
+            LocationSectionSubdivision locationSectionSubdivision,
+            boolean shouldSaveSubdivisionAfterRecalculatingMaxCapacity
     ) throws LocationSectionSubdivisionGridDefinitionRequiredException, GridSizeExceededException {
         StandingSection standingSection = standingSectionMapper.toEntity(request);
 
@@ -83,15 +87,24 @@ public class LocationSectionSubdivisionService {
         locationSectionSubdivision.isValidStandingSection(standingSection);
 
         locationSectionSubdivision.addStandingSection(standingSection);
-        recalculateMaxCapacity(null, locationSectionSubdivision);
+        recalculateMaxCapacity(null, shouldSaveSubdivisionAfterRecalculatingMaxCapacity, locationSectionSubdivision);
         return standingSection;
+    }
+
+    @Transactional
+    public StandingSection createStandingSection(
+            CreateStandingSectionRequest request,
+            LocationSectionSubdivision locationSectionSubdivision
+    ) throws LocationSectionSubdivisionGridDefinitionRequiredException, GridSizeExceededException {
+        return createStandingSection(request, locationSectionSubdivision, true);
     }
 
     @Transactional
     public Seat createSeat(
             CreateSeatRequest request,
             SeatedSection seatedSection,
-            LocationSectionSubdivision locationSectionSubdivisionWithSectionDataIfAddingManySeats
+            LocationSectionSubdivision locationSectionSubdivisionWithSectionDataIfAddingManySeats,
+            boolean shouldSaveSubdivisionAfterRecalculatingMaxCapacity
     ) throws GridSizeExceededException {
         Seat seat = seatMapper.toEntity(request);
 
@@ -119,14 +132,24 @@ public class LocationSectionSubdivisionService {
 
         recalculateMaxCapacity(locationSectionSubdivisionWithSectionDataIfAddingManySeats == null ?
                 seatedSection.getLocationSectionSubdivision().getId()
-                : null, locationSectionSubdivisionWithSectionDataIfAddingManySeats);
+                : null, shouldSaveSubdivisionAfterRecalculatingMaxCapacity, locationSectionSubdivisionWithSectionDataIfAddingManySeats);
         return seat;
+    }
+
+    @Transactional
+    public Seat createSeat(
+            CreateSeatRequest request,
+            SeatedSection seatedSection,
+            LocationSectionSubdivision locationSectionSubdivisionWithSectionDataIfAddingManySeats
+    ) throws GridSizeExceededException {
+        return createSeat(request, seatedSection, locationSectionSubdivisionWithSectionDataIfAddingManySeats, true);
     }
 
     @Transactional
     public SeatedSection createSeatedSection(
             CreateSeatedSectionRequest request,
-            LocationSectionSubdivision locationSectionSubdivision
+            LocationSectionSubdivision locationSectionSubdivision,
+            boolean shouldSaveSubdivisionAfterRecalculatingMaxCapacity
     ) throws GridSizeExceededException, LocationSectionSubdivisionGridDefinitionRequiredException {
         SeatedSection seatedSection = seatedSectionMapper.toEntity(request);
 
@@ -138,18 +161,26 @@ public class LocationSectionSubdivisionService {
         locationSectionSubdivision.isValidSeatedSection(seatedSection);
 
         locationSectionSubdivision.addSeatedSection(seatedSection);
-        recalculateMaxCapacity(null, locationSectionSubdivision);
+        recalculateMaxCapacity(null, shouldSaveSubdivisionAfterRecalculatingMaxCapacity, locationSectionSubdivision);
 
         var seatRequests = request.getSeatRequests();
         if (!seatRequests.isEmpty()) {
             LocationSectionSubdivision finalLocationSectionSubdivision = locationSectionSubdivision;
             seatRequests
                     .forEach(sr-> {
-                        var seat = createSeat(sr, seatedSection, finalLocationSectionSubdivision);
+                        var seat = createSeat(sr, seatedSection, finalLocationSectionSubdivision, shouldSaveSubdivisionAfterRecalculatingMaxCapacity);
                     });
         }
 
         return seatedSection;
+    }
+
+    @Transactional
+    public SeatedSection createSeatedSection(
+            CreateSeatedSectionRequest request,
+            LocationSectionSubdivision locationSectionSubdivision
+    ) throws GridSizeExceededException, LocationSectionSubdivisionGridDefinitionRequiredException {
+        return createSeatedSection(request, locationSectionSubdivision, true);
     }
 
     public LocationSectionSubdivision getLocationSectionSubdivisionById(Long id) {
@@ -171,7 +202,9 @@ public class LocationSectionSubdivisionService {
 
     // Should be called after each noticeable change to the subdivision's capacity with transactional annotation to make
     // sure that the changes are visible within the method's scope and the max capacity is properly recalculated and saved to the database
-    public void recalculateMaxCapacity(Long locationSectionSubdivisionId, LocationSectionSubdivision locationSectionSubdivisionWithNestedSectionsData) {
+    public void recalculateMaxCapacity(Long locationSectionSubdivisionId,
+                                       boolean shouldSaveSubdivisionAfterRecalculatingMaxCapacity,
+                                       LocationSectionSubdivision locationSectionSubdivisionWithNestedSectionsData) {
         if (locationSectionSubdivisionWithNestedSectionsData == null) {
             locationSectionSubdivisionWithNestedSectionsData = locationSectionSubdivisionRepository.getLocationSectionSubdivisionByIdWithNestedSectionsData(locationSectionSubdivisionId).orElseThrow(
                     () -> new LocationSectionSubdivisionNotFoundException(locationSectionSubdivisionId)
@@ -179,7 +212,9 @@ public class LocationSectionSubdivisionService {
         }
 
         locationSectionSubdivisionWithNestedSectionsData.recalculateMaxCapacity();
-        locationSectionSubdivisionRepository.save(locationSectionSubdivisionWithNestedSectionsData);
+        if (shouldSaveSubdivisionAfterRecalculatingMaxCapacity) {
+            locationSectionSubdivisionRepository.save(locationSectionSubdivisionWithNestedSectionsData);
+        }
     }
 
     public SeatedSection getSeatedSectionWithSeatsById(Long seatedSectionId) {

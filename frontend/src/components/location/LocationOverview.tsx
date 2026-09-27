@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getLocationByIdQueryKey } from "@/lib/queryKeys";
 import { Skeleton } from "../ui/skeleton";
 import ErrorAlert from "../ErrorAlert";
-import { extractErrorData } from "@/lib/utils";
+import { extractErrorData, numberValToInputLabelString } from "@/lib/utils";
 import IconBase from "../IconBase";
 import LocationSubdivision from "./LocationSubdivision";
 import LocationSubdivisionCreateCtxProvider from "@/store/LocationSubdivisionCreateCtx";
@@ -118,7 +118,7 @@ export const LocationOverview = ({
                   Latitude
                 </p>
                 <p className="text-sm font-mono">
-                  {location.latitude.toFixed(6)}
+                  {numberValToInputLabelString(location.latitude)}
                 </p>
               </div>
             </div>
@@ -130,7 +130,7 @@ export const LocationOverview = ({
                   Longitude
                 </p>
                 <p className="text-sm font-mono">
-                  {location.longitude.toFixed(6)}
+                  {numberValToInputLabelString(location.longitude)}
                 </p>
               </div>
             </div>

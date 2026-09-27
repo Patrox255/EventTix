@@ -34,7 +34,6 @@ export default function SearchResultsPages({
   }, [curPage, totalPages]);
 
   useEffect(() => {
-    console.log(`curPage: ${curPage}, totalPages: ${totalPages}`);
     if (curPage > totalPages!) setCurPage(totalPages!);
   }, [curPage, totalPages, setCurPage]);
 

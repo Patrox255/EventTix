@@ -1,8 +1,7 @@
 package com.eventtix.locationSectionSubdivision;
 
-import com.eventtix.event.exceptions.GridSizeExceededException;
+import com.eventtix.locationSectionSubdivision.exceptions.GridSizeExceededException;
 import com.eventtix.location.LocationRepository;
-import com.eventtix.location.dtos.CreateLocationRequest;
 import com.eventtix.location.entities.Location;
 import com.eventtix.locationSectionSubdivision.dtos.*;
 import com.eventtix.locationSectionSubdivision.entities.GridDefinition;
@@ -128,4 +127,5 @@ class LocationSectionSubdivisionServiceIntegrationTest {
         assertNotNull(exceededException);
         assertEquals(exceededException.getMessage(), GridSizeExceededException.overlappingSectionsMsg(7, 5));
     }
+    // TODO: Overlapping seats checks
 }

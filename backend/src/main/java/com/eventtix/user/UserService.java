@@ -60,7 +60,7 @@ public class UserService implements UserDetailsService {
         if (!data.isValid())
             throw new InvalidRefreshTokenException();
 
-        var userDetails = userMapper.toAuthUserDetails(userRepository.findById(data.getRefreshToken().getUserId()).orElseThrow());
+        var userDetails = userMapper.toAuthUserDetails(userRepository.findById(data.getRefreshToken().getUserId()).orElseThrow(()->new UsernameNotFoundException("User not found with username: " + data.getRefreshToken().getUsername())));
         var accessToken = jwtService.generateAccessToken(userDetails);
         return accessToken.toString();
     }

@@ -1,12 +1,11 @@
 package com.eventtix.locationSectionSubdivision.entities;
 
-import com.eventtix.event.exceptions.CannotDetermineNextSeatNumberWithinSectionException;
+import com.eventtix.locationSectionSubdivision.exceptions.CannotDetermineNextSeatNumberWithinSectionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.sql.Array;
 import java.util.ArrayList;
 import java.util.List;
 

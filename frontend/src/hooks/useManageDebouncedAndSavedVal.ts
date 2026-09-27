@@ -13,7 +13,8 @@ export type serializeType<T> = (val?: T) => string;
 export const serializeNumberStable: serializeType<number> = (val) =>
   val === undefined ? "" : String(val);
 export const deserializeNumberStable: deserializeType<number> = (str) => {
-  if (str === null || str === "") return undefined;
+  if (str === null || str === "" || !Number.isFinite(Number(str)))
+    return undefined;
   const num = Number(str);
   return num;
 };

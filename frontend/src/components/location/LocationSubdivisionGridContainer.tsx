@@ -1,19 +1,28 @@
+import { getValidatedGridCellsAgainstGridDefinition } from "@/lib/utils";
 import type {
   ILocationGridDefinition,
   ILocationSeatedSectionDto,
+  ILocationUnknownSection,
 } from "@/lib/zodValidationSchemas";
-import { LocationSubdivisionCreateCtx } from "@/store/LocationSubdivisionCreateCtx";
+import {
+  LocationSectionCellsDrawingMode,
+  LocationSubdivisionCreateCtx,
+  SeatedSectionRenderMode,
+} from "@/store/LocationSubdivisionCreateCtx";
 import { LocationSubdivisionSectionsInfoCtx } from "@/store/LocationSubdivisionSectionsInfoCtx";
-import { produce } from "immer";
 import { motion } from "motion/react";
 import { useContext } from "react";
 
 export default function LocationSubdivisionGridContainer({
   children,
   gridDefinitionDimensions,
+  onGridCellClick,
+  onGridCellHover,
 }: {
   children: React.ReactNode;
   gridDefinitionDimensions: ILocationGridDefinition;
+  onGridCellClick?: (x: number, y: number) => void;
+  onGridCellHover?: (x: number, y: number) => void;
 }) {
   const {
     setActiveSectionEntry,
@@ -21,15 +30,18 @@ export default function LocationSubdivisionGridContainer({
     standingSections,
     activeSectionEntry,
     setMousePos,
-    highlightedGridCellEntry,
     setSelectedSectionEntry,
+    highlightedGridCellEntry,
     setHighlightedGridCellEntry,
     selectedSectionEntry,
   } = useContext(LocationSubdivisionSectionsInfoCtx);
 
-  const { curCreatedSubdivisionIndex, setDialogInformation } = useContext(
-    LocationSubdivisionCreateCtx,
-  );
+  const {
+    curCreatedSubdivisionIndex,
+    setDialogInformation,
+    setLocationCellsDrawingMode,
+    setSeatedSectionRenderMode,
+  } = useContext(LocationSubdivisionCreateCtx);
   const isEditingSubdivision = curCreatedSubdivisionIndex !== null;
 
   return (
@@ -47,7 +59,15 @@ export default function LocationSubdivisionGridContainer({
         });
         const x = Math.floor((e.clientX - rect.left) / 24);
         const y = Math.floor((e.clientY - rect.top) / 24);
+        if (
+          getValidatedGridCellsAgainstGridDefinition(
+            [{ x, y }],
+            gridDefinitionDimensions,
+          ).length === 0
+        )
+          return;
         setHighlightedGridCellEntry({ x, y });
+        onGridCellHover?.(x, y);
 
         if (selectedSectionEntry) return;
 
@@ -68,6 +88,13 @@ export default function LocationSubdivisionGridContainer({
         }
       }}
       onClick={() => {
+        if (selectedSectionEntry?.isEditable && highlightedGridCellEntry) {
+          onGridCellClick?.(
+            highlightedGridCellEntry.x,
+            highlightedGridCellEntry.y,
+          );
+          return;
+        }
         if (isEditingSubdivision && !activeSectionEntry?.section) {
           setDialogInformation({
             mode: "create-new-section-type",
@@ -77,17 +104,18 @@ export default function LocationSubdivisionGridContainer({
 
         if (
           !activeSectionEntry?.section ||
-          activeSectionEntry.type === "standing"
+          (activeSectionEntry.type === "standing" && !isEditingSubdivision)
         )
           return;
-        const seatedSection = activeSectionEntry.section as
-          | ILocationSeatedSectionDto
-          | ILocationSeatedSectionDto;
+        const relatedSection =
+          activeSectionEntry.section as ILocationUnknownSection;
         setSelectedSectionEntry({
-          createdByUser: false,
-          section: seatedSection,
-          type: "seated",
+          isEditable: isEditingSubdivision,
+          section: relatedSection,
+          type: activeSectionEntry.type,
         });
+        setLocationCellsDrawingMode?.(LocationSectionCellsDrawingMode.MANUAL);
+        setSeatedSectionRenderMode?.(SeatedSectionRenderMode.SEATS);
       }}
     >
       {children}

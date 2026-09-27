@@ -25,6 +25,7 @@ public class CreateSeatedSectionRequest implements Serializable {
     @NotNull(message = "Grid definition of the seated section is required")
     private GridDefinitionDto gridDefinition;
 
+    @Positive(message = "Location section subdivision ID must be a positive number")
     private Long locationSectionSubdivisionId;
 
     @Valid

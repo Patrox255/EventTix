@@ -7,9 +7,12 @@ import com.eventtix.location.dtos.GetLocationsRequest;
 import com.eventtix.location.dtos.LocationDto;
 import com.eventtix.location.entities.Location;
 import com.eventtix.location.entities.LocationManager;
+import com.eventtix.location.exceptions.LocationNotFoundException;
+import com.eventtix.location.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
 import com.eventtix.user.auth.AuthService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Point;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LocationService {
@@ -53,9 +57,10 @@ public class LocationService {
 
     public LocationDto getLocationById(UUID id) {
         var locationEntity = locationRepository.findById(id).orElseThrow(LocationNotFoundException::new);
+        log.info("Location entity: {}", locationEntity.toString());
         var locationDto = locationMapper.toDto(locationEntity);
         locationDto.setMaxCapacity(locationEntity.getSubdivisionsMaxCapacity());
-        locationDto.setSubdivisionsInfo(locationEntity.getLocationSectionSubdivisionsIds());
+        locationDto.setSubdivisionsInfo(locationEntity.getLocationSectionSubdivisionInfos());
 
         return locationDto;
     }
@@ -85,7 +90,7 @@ public class LocationService {
                     }
 
                     mapped.setMaxCapacity(loc.getSubdivisionsMaxCapacity());
-                    mapped.setSubdivisionsInfo(loc.getLocationSectionSubdivisionsIds());
+                    mapped.setSubdivisionsInfo(loc.getLocationSectionSubdivisionInfos());
                     return mapped;
                 })
                 .toList());

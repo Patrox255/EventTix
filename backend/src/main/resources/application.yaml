@@ -2,7 +2,7 @@ spring:
   application:
     name: EventTix
   datasource:
-    url: jdbc:postgresql://localhost:5432/eventtix
+    url: jdbc:postgresql://localhost:5433/eventtix?currentSchema=public,extensions
     username: postgres
     password: admin
   jpa:
@@ -19,6 +19,4 @@ spring:
   geometry:
     srid: 4326
     overlappingLocationsDistance: 50 # in meters, used to determine if two locations are considered overlapping
-  flyway:
-    clean-disabled: false
 

@@ -59,7 +59,7 @@ public class Location {
                 .max(Integer::compareTo).orElse(0);
     }
 
-    public List<LocationListSubdivsionInfoDto> getLocationSectionSubdivisionsIds() {
+    public List<LocationListSubdivsionInfoDto> getLocationSectionSubdivisionInfos() {
         return getLocationSectionSubdivisions()
                 .stream()
                 .map(LocationSectionSubdivision::toLocationListSubdivisionInfoDto)

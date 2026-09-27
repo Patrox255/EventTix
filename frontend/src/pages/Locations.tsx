@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   Search,
   Users,
@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
   getLocations,
-  type ApiErrorData,
   type ILocationSearchFiltersSerialized,
   type IGetLocationsResponse,
   type tanstackBackendErrorType,
@@ -32,7 +31,7 @@ import {
   serializeNumberStable,
   useStateWithDebouncedAndSavedVal,
 } from "@/hooks/useManageDebouncedAndSavedVal";
-import { AxiosError, type AxiosResponse } from "axios";
+import { type AxiosResponse } from "axios";
 import { LocationResultCard } from "@/components/location/LocationResultCard";
 import ErrorAlert from "@/components/ErrorAlert";
 import Loader from "@/components/Loader";
@@ -47,16 +46,9 @@ import {
 import GetMyLocation from "@/components/location/GetMyLocation";
 import InputLabel from "@/components/InputLabel";
 import LocationSearchMapComponent from "@/components/location/LocationSearchMapComponent";
-import SearchResultsPages from "@/components/search-results/SearchResultsPages";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getLocationsQueryKey } from "@/lib/queryKeys";
 import { Link } from "react-router";
+import SearchResultsPagesWithPageSizeSelect from "@/components/search-results/SearchResultsPagesWithPageSizeSelect";
 
 const SearchResultsFilterContainer = ({
   children,
@@ -149,9 +141,7 @@ const RadiusInKmFilterComponent = ({
 export default function Locations() {
   const {
     val: city,
-    debouncedVal: cityDebounced,
     getSerializedDebouncedValStable: getCitySerializedStable,
-    setValInstantlyStable: setCityInstantlyStable,
     setVal: setCity,
   } = useStateWithDebouncedAndSavedVal(defaultFilters.city, {
     entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}city`,
@@ -162,9 +152,7 @@ export default function Locations() {
 
   const {
     val: radiusInKm,
-    debouncedVal: radiusInKmDebounced,
     getSerializedDebouncedValStable: getRadiusInKmSerializedStable,
-    setValInstantlyStable: setRadiusInKmInstantlyStable,
     setVal: setRadiusInKm,
   } = useStateWithDebouncedAndSavedVal(defaultFilters.radiusInKm, {
     entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}radiusInKm`,
@@ -177,9 +165,7 @@ export default function Locations() {
 
   const {
     val: minCapacity,
-    debouncedVal: minCapacityDebounced,
     getSerializedDebouncedValStable: getMinCapacitySerializedStable,
-    setValInstantlyStable: setMinCapacityInstantlyStable,
     setVal: setMinCapacity,
   } = useStateWithDebouncedAndSavedVal(defaultFilters.minCapacity, {
     entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}minCapacity`,
@@ -192,7 +178,6 @@ export default function Locations() {
 
   const {
     val: latitude,
-    debouncedVal: latitudeDebounced,
     getSerializedDebouncedValStable: getLatitudeSerializedStable,
     setValInstantlyStable: setLatitudeInstantlyStable,
     setVal: setLatitude,
@@ -207,7 +192,6 @@ export default function Locations() {
 
   const {
     val: longitude,
-    debouncedVal: longitudeDebounced,
     getSerializedDebouncedValStable: getLongitudeSerializedStable,
     setValInstantlyStable: setLongitudeInstantlyStable,
     setVal: setLongitude,
@@ -292,7 +276,7 @@ export default function Locations() {
     retry: 2,
   });
   const errorData = extractErrorData(error);
-  const { content: locations, totalElements, totalPages } = data?.data || {};
+  const { content: locations, totalPages } = data?.data || {};
 
   return (
     <article className="flex flex-col w-full gap-4 justify-center items-center">
@@ -353,7 +337,6 @@ export default function Locations() {
                 <ArchiveRestoreIcon className="w-4 h-4 mr-2" /> Reset
               </FunctionalButton>
             </SearchResultsFilterContainer>
-
             <SearchResultsFilterContainer>
               <GetMyLocation
                 onCoordinatesRetrieved={(coords) => {
@@ -424,7 +407,11 @@ export default function Locations() {
               {data?.data && data?.data.content.length > 0 ? (
                 <article className="w-full p-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6 justify-items-center">
                   {data?.data.content.map((loc) => (
-                    <Link to={`/locations/${loc.id}`} state={{ location: loc }}>
+                    <Link
+                      to={`/locations/${loc.id}`}
+                      state={{ location: loc }}
+                      key={`location-result-card-${loc.id}`}
+                    >
                       <LocationResultCard key={loc.id} location={loc} />
                     </Link>
                   ))}
@@ -450,30 +437,13 @@ export default function Locations() {
                   </FunctionalButton>
                 </div>
               )}
-              <SearchResultsPages
-                curPage={page}
-                setCurPage={setPage}
+              <SearchResultsPagesWithPageSizeSelect
+                page={page}
+                setPage={setPage}
                 totalPages={totalPages}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground whitespace-nowrap">
-                    Show:
-                  </span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(val) => setPageSize(Number(val))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="10" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="20">20</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </SearchResultsPages>
+                pageSize={pageSize}
+                setPageSize={setPageSize}
+              />
             </>
           )}
         </Card>

@@ -1,8 +1,8 @@
 package com.eventtix.locationSectionSubdivision.entities;
 
-import com.eventtix.event.exceptions.*;
 import com.eventtix.locationSectionSubdivision.dtos.LocationListSubdivsionInfoDto;
 import com.eventtix.location.entities.Location;
+import com.eventtix.locationSectionSubdivision.exceptions.*;
 import com.eventtix.user.entities.User;
 import jakarta.persistence.*;
 import lombok.*;

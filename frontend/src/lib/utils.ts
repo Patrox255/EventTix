@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { tanstackBackendErrorType } from "./http";
+import type { ApiErrorDataErrors, tanstackBackendErrorType } from "./http";
 import {
   deserializeNumberStable,
   serializeNumberStable,
@@ -10,6 +10,9 @@ import {
 import type { createdSubdivisions } from "@/store/LocationSubdivisionCreateCtx";
 import type { ILocationUnknownSection } from "./zodValidationSchemas";
 import type { LocationSubdivisionSectionsType } from "@/store/LocationSubdivisionSectionsInfoCtx";
+import type z from "zod";
+
+const MAX_DISPLAYED_FLOATING_POINT_PRECISION = 3;
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -45,7 +48,7 @@ export const getUserLocationPromise = () =>
   });
 
 export const numberValToInputLabelString = (val: number) =>
-  isNaN(val) ? "" : String(val);
+  isNaN(val) ? "" : String(val.toFixed(MAX_DISPLAYED_FLOATING_POINT_PRECISION));
 
 export const stringValFromInputLabelToNumber = (val: string) => {
   const num = Number(val);
@@ -70,6 +73,7 @@ export const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+// Tries to generate name following the specific pattern which consists of baseName and an index.
 export const determineNextName = (curNames: string[], baseName: string) => {
   let maxIndex: number | null = null;
 
@@ -127,3 +131,28 @@ export const LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS = [
   "#a855f7",
   "#64748b",
 ];
+
+export const formatZodErrors = (error: z.ZodError): ApiErrorDataErrors => {
+  const formattedErrors: ApiErrorDataErrors = {};
+  error.issues.forEach((issue) => {
+    const field = issue.path.join(".");
+    if (!formattedErrors[field]) {
+      formattedErrors[field] = [];
+    }
+    formattedErrors[field].push(issue.message);
+  });
+  return formattedErrors;
+};
+
+export const getValidatedGridCellsAgainstGridDefinition = (
+  gridCells: { x: number; y: number }[],
+  gridDefinition: { x: number; y: number },
+) => {
+  return gridCells.filter(
+    (cell) =>
+      cell.x >= 0 &&
+      cell.y >= 0 &&
+      cell.x < gridDefinition.x &&
+      cell.y < gridDefinition.y,
+  );
+};

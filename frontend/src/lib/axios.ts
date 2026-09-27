@@ -1,19 +1,32 @@
 import { router } from "@/main";
 import axios, { type AxiosRequestConfig } from "axios";
+import { store } from "@/store/redux";
+import { AccessTokenActions } from "@/store/AccessTokenSlice";
+import { decodeToken } from "./jwtPayloadDecoder";
+import { toast } from "sonner";
+import type { ApiErrorData } from "./http";
 
 const config: AxiosRequestConfig = {
   withCredentials: true,
 };
+const UNAUTHORIZED_SERVER_MSG =
+  "You have to be logged in to access this resource";
+const FORBIDDEN_SERVER_MSG =
+  "You don't have permission to access this resource";
 
-// In this application access token is only stored in dynamic memory to solidify security. On the other hand refresh token is stored in httpOnly cookie to prevent XSS attacks. This means that when the user refreshes the page, the access token will be lost and the user will have to log in again. To prevent this, we can use the refresh token to get a new access token when the user refreshes the page. This is done by sending a request to the backend to get a new access token using the refresh token stored in the
-// httpOnly cookie. The backend will then send a new access token in the response from endpoint `/users/refresh-token`,
-// which we can store in dynamic memory again.
-export let accessToken: string | null = null;
-
-const baseUrl = "http://localhost:8080";
+const baseUrl = import.meta.env.VITE_API_URL;
+if (!baseUrl) {
+  throw new Error("VITE_API_URL is not defined in the environment variables");
+}
 
 export const setAccessToken = (token: string | null) => {
-  accessToken = token;
+  const userInfo = decodeToken(token);
+  store.dispatch(
+    AccessTokenActions.setAuthData({
+      accessToken: token,
+      userInfo: userInfo,
+    }),
+  );
 };
 
 export const api = axios.create({
@@ -26,6 +39,7 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    const accessToken = store.getState().AccessToken.accessToken;
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
@@ -38,8 +52,11 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const originalRequestStatus = error.response?.status;
+    const originalRequestMessage = (error.response?.data as ApiErrorData | null)
+      ?.error;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (originalRequestStatus === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
@@ -54,12 +71,20 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
         return api(originalRequest);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (refreshError) {
+        if (originalRequestMessage === UNAUTHORIZED_SERVER_MSG) {
+          toast.error("You have to be logged in to access this resource.");
+        }
+
         setAccessToken(null);
         await router.navigate("/login");
         return Promise.reject(refreshError);
       }
+    } else if (
+      originalRequestStatus === 403 &&
+      originalRequestMessage === FORBIDDEN_SERVER_MSG
+    ) {
+      toast.error("You don't have permission to access this resource.");
     }
     return Promise.reject(error);
   },

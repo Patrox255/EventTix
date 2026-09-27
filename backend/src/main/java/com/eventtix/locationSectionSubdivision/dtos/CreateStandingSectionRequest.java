@@ -25,5 +25,6 @@ public class CreateStandingSectionRequest implements Serializable {
     @NotEmpty(message = "At least one grid cell is required")
     private List<@Valid GridCellDto> gridCells = new ArrayList<>();
 
+    @Positive(message = "Location Section Subdivision ID must be a positive integer")
     private Long locationSectionSubdivisionId;
 }

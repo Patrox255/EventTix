@@ -13,16 +13,18 @@ import {
   type ILocationSubdivisionCreateCtxDialogInformation,
 } from "@/store/LocationSubdivisionCreateCtx";
 import FunctionalButton from "../FunctionalButton";
-import { Armchair, PersonStanding } from "lucide-react";
-import IconBase from "../IconBase";
 import { produce } from "immer";
-import { LocationSubdivisionSectionsInfoCtx } from "@/store/LocationSubdivisionSectionsInfoCtx";
+import {
+  LocationSubdivisionSectionsInfoCtx,
+  LocationSubdivisionSectionsType,
+} from "@/store/LocationSubdivisionSectionsInfoCtx";
 import type { ILocationGridDefinition } from "@/lib/zodValidationSchemas";
 import {
   determineNextSectionName,
   generateNewNumberId,
   LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS,
 } from "@/lib/utils";
+import LocationSubdivisionIcon from "./LocationSubdivisionIcon";
 
 type dialogInformationModeToOnCloseFuncType = (
   setDialogInformation: React.Dispatch<
@@ -34,10 +36,12 @@ const dialogInformationModeToOnCloseFunc: Partial<
   Record<SubdivisionCreateDialogMode, dialogInformationModeToOnCloseFuncType>
 > = {};
 
-const DEFAULT_SEATED_SECTION_GRID_DEFINITION: ILocationGridDefinition = {
+// eslint-disable-next-line react-refresh/only-export-components
+export const DEFAULT_SEATED_SECTION_GRID_DEFINITION: ILocationGridDefinition = {
   x: 5,
   y: 5,
 };
+export const DEFAULT_STANDING_SECTION_MAX_CAPACITY = 100;
 
 export default function LocationSubdivisionCreateDialog() {
   const {
@@ -59,7 +63,7 @@ export default function LocationSubdivisionCreateDialog() {
 
   let content: ReactNode = null;
   switch (dialogInformation?.mode) {
-    case "create-new-section-type":
+    case SubdivisionCreateDialogMode.CREATE_NEW_SECTION_TYPE:
       content = (
         <>
           <DialogTitle>Section Creation</DialogTitle>
@@ -67,7 +71,10 @@ export default function LocationSubdivisionCreateDialog() {
             Choose the type of section to create
           </DialogDescription>
           <article className="flex w-full justify-center items-center gap-4">
-            {["Seated", "Standing"].map((type) => (
+            {[
+              LocationSubdivisionSectionsType.SEATED,
+              LocationSubdivisionSectionsType.STANDING,
+            ].map((type) => (
               <FunctionalButton
                 key={type}
                 onClick={() => {
@@ -92,7 +99,7 @@ export default function LocationSubdivisionCreateDialog() {
                   setCreatedSubdivisions(
                     produce((draft) => {
                       const curSubdivision = draft[curCreatedSubdivisionIndex!];
-                      if (type === "Seated") {
+                      if (type === LocationSubdivisionSectionsType.SEATED) {
                         curSubdivision.seatedSections.push({
                           active: true,
                           color: freeColor,
@@ -118,7 +125,7 @@ export default function LocationSubdivisionCreateDialog() {
                       curSubdivision.standingSections.push({
                         active: true,
                         color: freeColor,
-                        maxCapacity: 100,
+                        maxCapacity: DEFAULT_STANDING_SECTION_MAX_CAPACITY,
                         gridCells: [
                           {
                             x: highlightedGridCellEntry.x,
@@ -138,12 +145,8 @@ export default function LocationSubdivisionCreateDialog() {
                   curOnCloseFunc();
                 }}
               >
-                {type}{" "}
-                <IconBase
-                  Icon={type === "Seated" ? Armchair : PersonStanding}
-                  noBg
-                  className="text-primary-foreground"
-                />
+                {type.replace(type[0], type[0].toUpperCase())}{" "}
+                <LocationSubdivisionIcon type={type} bgOn={false} />
               </FunctionalButton>
             ))}
           </article>
@@ -159,7 +162,6 @@ export default function LocationSubdivisionCreateDialog() {
     <Dialog
       open={!!dialogInformation}
       onOpenChange={(open) => {
-        console.log("open changed", open);
         if (!open) {
           curOnCloseFunc();
         }

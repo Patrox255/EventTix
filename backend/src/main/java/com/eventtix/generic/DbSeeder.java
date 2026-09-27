@@ -1,12 +1,12 @@
 package com.eventtix.generic;
 
-import com.eventtix.event.exceptions.GridSizeExceededException;
+import com.eventtix.location.GeometryService;
 import com.eventtix.location.LocationRepository;
+import com.eventtix.location.dtos.CreateLocationRequest;
 import com.eventtix.location.entities.Location;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionRepository;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionService;
 import com.eventtix.locationSectionSubdivision.dtos.*;
-import com.eventtix.locationSectionSubdivision.entities.*;
 import com.eventtix.user.RoleRepository;
 import com.eventtix.user.UserRepository;
 import com.eventtix.user.UserService;
@@ -17,6 +17,7 @@ import com.eventtix.user.entities.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class DbSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserService userService;
+    private final GeometryService geometryService;
     private final LocationSectionSubdivisionRepository locationSectionSubdivisionRepository;
 
     @Override
@@ -48,7 +50,7 @@ public class DbSeeder implements CommandLineRunner {
 
         List<User> users = createUsers();
         var adminUser = users.stream()
-                .filter(u->u.getRole().toString().equals(RoleEnum.ADMIN.toString()))
+                .filter(u->u.getRole().getName().toString().equals(RoleEnum.ADMIN.toString()))
                 .findFirst()
                 .orElse(null);
         if (adminUser == null) {
@@ -94,7 +96,12 @@ public class DbSeeder implements CommandLineRunner {
             users.add(res.getUser());
         }
 
-        userRepository.changeRoleById(users.getFirst().getId(), RoleEnum.ADMIN.toString());
+        var adminUser = users.getFirst();
+        if (adminUser == null) {
+            throw new RuntimeException("Admin user was not created successfully");
+        }
+        adminUser.setRole(adminRole);
+        userRepository.save(adminUser);
         return users;
     }
 
@@ -105,6 +112,8 @@ public class DbSeeder implements CommandLineRunner {
         location.setName("Silesian Stadium");
         location.setCity("Chorzów");
         location.setAddress("ul. Katowicka 10");
+        location.setPostalCode("41-500");
+        location.setLocation(geometryService.createPoint(18.975, 50.296));
         location = locationRepository.save(location);
 
         CreateLocationSectionSubdivisionRequest concertLayoutReq = new CreateLocationSectionSubdivisionRequest();

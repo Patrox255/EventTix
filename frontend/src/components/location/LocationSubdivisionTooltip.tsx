@@ -1,7 +1,10 @@
+import { getHoveredSeat } from "@/lib/seatUtils";
 import type {
   ILocationSeatedSectionDto,
+  ILocationSeatedSectionWithSeatsDto,
   ILocationStandingSectionDto,
 } from "@/lib/zodValidationSchemas";
+import { LocationSubdivisionCreateCtx } from "@/store/LocationSubdivisionCreateCtx";
 import { LocationSubdivisionSectionsInfoCtx } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import { Armchair, PersonStanding } from "lucide-react";
 import { useContext } from "react";
@@ -14,17 +17,18 @@ export default function SubdivisionTooltip() {
     selectedSectionEntry,
     curSeatedSectionSeatsData,
   } = useContext(LocationSubdivisionSectionsInfoCtx);
+  const { curCreatedSubdivisionIndex } = useContext(
+    LocationSubdivisionCreateCtx,
+  );
+  const isEditingSubdivision = curCreatedSubdivisionIndex !== null;
 
-  const hoveredSeat =
-    (activeSectionEntry?.type === "seated" &&
-      highlightedGridCellEntry &&
-      curSeatedSectionSeatsData &&
-      curSeatedSectionSeatsData.find(
-        (seat) =>
-          seat.coordinateX === highlightedGridCellEntry.x &&
-          seat.coordinateY === highlightedGridCellEntry.y,
-      )) ||
-    null;
+  const hoveredSeat = getHoveredSeat(
+    activeSectionEntry,
+    highlightedGridCellEntry,
+    curSeatedSectionSeatsData,
+    isEditingSubdivision,
+    selectedSectionEntry,
+  );
 
   if (
     !mousePos ||
@@ -66,11 +70,13 @@ export default function SubdivisionTooltip() {
           </div>
 
           <div className="flex flex-col text-[10px] text-muted-foreground border-t pt-2">
-            <span>ID: {hoveredSection.id}</span>
             <span>
               Capacity:{" "}
               {isSeated
-                ? (hoveredSection as ILocationSeatedSectionDto).seatsNumber
+                ? isEditingSubdivision
+                  ? (hoveredSection as ILocationSeatedSectionWithSeatsDto).seats
+                      .length
+                  : (hoveredSection as ILocationSeatedSectionDto).seatsNumber
                 : (hoveredSection as ILocationStandingSectionDto).maxCapacity}
             </span>
             {isSeated && (
@@ -87,9 +93,6 @@ export default function SubdivisionTooltip() {
             <span className="font-bold text-sm leading-none">
               Seat {hoveredSeat.seatNumber}
             </span>
-          </div>
-          <div className="flex flex-col text-[10px] text-muted-foreground border-t pt-2">
-            <span>ID: {hoveredSeat.id}</span>
           </div>
         </div>
       )}

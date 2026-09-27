@@ -1,7 +1,7 @@
 import { hexToRgba } from "@/lib/utils";
 import { motion } from "motion/react";
 
-const DEFAULT_CELL_SIZE = 24;
+export const DEFAULT_CELL_SIZE = 24;
 
 export default function LocationSubdivisionGridCell({
   x,
@@ -11,6 +11,7 @@ export default function LocationSubdivisionGridCell({
   color,
   overallIndex,
   delayByIndex = true,
+  isPreviewCell = false,
 }: {
   x: number;
   y: number;
@@ -19,6 +20,7 @@ export default function LocationSubdivisionGridCell({
   color: string;
   overallIndex?: number;
   delayByIndex?: boolean;
+  isPreviewCell?: boolean;
 }) {
   return (
     <motion.div
@@ -44,7 +46,9 @@ export default function LocationSubdivisionGridCell({
               scale: [1, 1.1, 1],
             }
           : {
-              backgroundColor: hexToRgba(color, 0.5),
+              backgroundColor: isPreviewCell
+                ? hexToRgba(color, 0.4)
+                : hexToRgba(color, 0.5),
               scale: 1,
             }
       }

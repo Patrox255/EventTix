@@ -8,16 +8,20 @@ import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FunctionalButton from "./FunctionalButton";
 import { router } from "@/main";
 import Loader from "./Loader";
+// import { getDecodedUser } from "@/lib/jwtPayloadDecoder";
+import { useSelector } from "react-redux";
+import { useAppSelector } from "@/store/redux";
 
 const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
 
 export default function Header() {
-  const { data: curUser, isLoading } = useQuery({
-    queryKey: getAuthUserQueryKey(),
-    queryFn: ({ signal }) => getCurrentUserInfo(signal),
-    staleTime: USER_DATA_FETCH_STALE_TIME,
-    retry: false,
-  });
+  // const { data: curUser, isLoading } = useQuery({
+  //   queryKey: getAuthUserQueryKey(),
+  //   queryFn: ({ signal }) => getCurrentUserInfo(signal),
+  //   staleTime: USER_DATA_FETCH_STALE_TIME,
+  //   retry: false,
+  // });
+  const curUser = useAppSelector((state) => state.AccessToken.userInfo);
 
   const { mutate: logoutMutation, isPending } = useMutation({
     mutationFn: logout,
@@ -49,29 +53,32 @@ export default function Header() {
           >
             Browse locations
           </FunctionalButton>
-          {isLoading ? (
-            <Loader />
-          ) : !curUser ? (
-            <FunctionalButton
-              onClick={() => router.navigate("/login", { replace: true })}
-            >
-              Log in
-            </FunctionalButton>
-          ) : (
-            <article className="user-info flex flex-row justify-center items-center gap-4">
-              <h2>{curUser.username}</h2>
+          {
+            // isLoading ? (
+            //   <Loader />
+            // ) :
+            !curUser ? (
               <FunctionalButton
-                onClick={() => logoutMutation()}
-                disabled={isPending}
+                onClick={() => router.navigate("/login", { replace: true })}
               >
-                {isPending ? (
-                  <Loader2 className="animate-spin h-4 w-4" />
-                ) : (
-                  "Log out"
-                )}
+                Log in
               </FunctionalButton>
-            </article>
-          )}
+            ) : (
+              <article className="user-info flex flex-row justify-center items-center gap-4">
+                <h2>{curUser.username}</h2>
+                <FunctionalButton
+                  onClick={() => logoutMutation()}
+                  disabled={isPending}
+                >
+                  {isPending ? (
+                    <Loader2 className="animate-spin h-4 w-4" />
+                  ) : (
+                    "Log out"
+                  )}
+                </FunctionalButton>
+              </article>
+            )
+          }
         </nav>
       </div>
     </header>

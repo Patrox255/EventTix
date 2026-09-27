@@ -1,14 +1,22 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { ILocationsListSubdivisionInfo } from "@/lib/http";
-import type {
-  ILocationSeatDto,
-  ILocationSeatedSectionDto,
-  ILocationSeatedSectionWithSeatsDto,
-  ILocationStandingSectionDto,
+import {
+  type ILocationSeatDto,
+  type ILocationSeatedSectionDto,
+  type ILocationSeatedSectionWithSeatsDto,
+  type ILocationSectionBase,
+  type ILocationSectionSubdivisionCreateDto,
+  type ILocationStandingSectionDto,
 } from "@/lib/zodValidationSchemas";
 import { createContext, useState, type ReactNode } from "react";
 
-export type LocationSubdivisionSectionsType = "standing" | "seated";
+export const LocationSubdivisionSectionsType = {
+  STANDING: "standing",
+  SEATED: "seated",
+} as const;
+
+export type LocationSubdivisionSectionsType =
+  (typeof LocationSubdivisionSectionsType)[keyof typeof LocationSubdivisionSectionsType];
 
 export type LocationSubdivisionSectionsInfoCtxGridCellEntry = {
   x: number;
@@ -39,7 +47,7 @@ export interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {
 }
 
 interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo extends ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {
-  createdByUser: boolean;
+  isEditable: boolean;
 }
 
 export interface ILocationSubdivisionSectionsInfoCtx extends ILocationSubdivisionSectionsInfoCtxPropsPart {
@@ -50,9 +58,9 @@ export interface ILocationSubdivisionSectionsInfoCtx extends ILocationSubdivisio
   mousePos: { x: number; y: number } | null;
   setMousePos: (pos: { x: number; y: number } | null) => void;
   selectedSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null;
-  setSelectedSectionEntry: (
-    entry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null,
-  ) => void;
+  setSelectedSectionEntry: React.Dispatch<
+    React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null>
+  >;
   activeSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null;
   setActiveSectionEntry: React.Dispatch<
     React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null>
@@ -80,6 +88,45 @@ export const LocationSubdivisionSectionsInfoCtx =
     setCurSeatedSectionSeatsData: () => {},
     curLocationSubdivisionsInfo: [],
   });
+
+export const isOccupiedBySections = (
+  cellToCheck: LocationSubdivisionSectionsInfoCtxGridCellEntry,
+  sections: ILocationSectionBase[],
+  sectionsType: LocationSubdivisionSectionsType,
+  selectedSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null,
+) =>
+  sections.some(
+    (section) =>
+      section.gridCells.some(
+        (cell) => cell.x === cellToCheck.x && cell.y === cellToCheck.y,
+      ) &&
+      (section.id !== selectedSectionEntry?.section.id ||
+        sectionsType !== selectedSectionEntry?.type),
+  );
+
+export const filterGridCellsNotToOverlapWithSections = (
+  gridCells: LocationSubdivisionSectionsInfoCtxGridCellEntry[],
+  currentSubdivision: ILocationSectionSubdivisionCreateDto,
+  selectedSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null,
+) => {
+  return gridCells.filter((cell) => {
+    const isOccupiedByOtherSections =
+      isOccupiedBySections(
+        cell,
+        currentSubdivision.seatedSections,
+        LocationSubdivisionSectionsType.SEATED,
+        selectedSectionEntry,
+      ) ||
+      isOccupiedBySections(
+        cell,
+        currentSubdivision.standingSections,
+        LocationSubdivisionSectionsType.STANDING,
+        selectedSectionEntry,
+      );
+    if (isOccupiedByOtherSections) return false;
+    return true;
+  });
+};
 
 export default function LocationSubdivisionSectionsInfoCtxProvider({
   children,

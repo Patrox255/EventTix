@@ -17,14 +17,19 @@ export const LocationSeatSchema = z.object({
   coordinateY: z.int().min(0),
 });
 
-export const LocationSeatedSectionBaseSchema = z.object({
+export const LocationSectionBaseSchema = z.object({
   id: z.string(),
-  name: z.string().nonempty(),
+  name: z.string().min(1),
   active: z.boolean().default(true),
   gridCells: z.array(LocationGridCellSchema).min(1),
-  gridDefinition: LocationGridDefinitionSchema,
   color: z.string().regex(/^#[A-Fa-f0-9]{6}$/),
 });
+
+export const LocationSeatedSectionBaseSchema = LocationSectionBaseSchema.extend(
+  {
+    gridDefinition: LocationGridDefinitionSchema,
+  },
+);
 
 export const LocationSeatedSectionDtoSchema =
   LocationSeatedSectionBaseSchema.extend({
@@ -33,17 +38,13 @@ export const LocationSeatedSectionDtoSchema =
 
 export const LocationSeatedSectionWithSeatsDtoSchema =
   LocationSeatedSectionBaseSchema.extend({
-    seats: z.array(LocationSeatSchema).min(1),
+    seats: z.array(LocationSeatSchema),
   });
 
-export const LocationStandingSectionDtoSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1),
-  maxCapacity: z.int().positive(),
-  active: z.boolean().default(true),
-  gridCells: z.array(LocationGridCellSchema),
-  color: z.string().regex(/^#[A-Fa-f0-9]{6}$/),
-});
+export const LocationStandingSectionDtoSchema =
+  LocationSectionBaseSchema.extend({
+    maxCapacity: z.int().positive(),
+  });
 
 export const LocationSectionSubdivisionBaseSchema = z.object({
   id: z.uuid(),
@@ -70,6 +71,7 @@ export type ILocationGridDefinition = z.infer<
   typeof LocationGridDefinitionSchema
 >;
 export type ILocationSeatDto = z.infer<typeof LocationSeatSchema>;
+export type ILocationSectionBase = z.infer<typeof LocationSectionBaseSchema>;
 export type ILocationSeatedSectionBaseDto = z.infer<
   typeof LocationSeatedSectionBaseSchema
 >;

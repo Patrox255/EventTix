@@ -4,6 +4,7 @@ import com.eventtix.location.dtos.CreateLocationRequest;
 import com.eventtix.location.dtos.LocationDto;
 import com.eventtix.location.entities.Location;
 import com.eventtix.location.entities.LocationManager;
+import com.eventtix.location.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
 import com.eventtix.user.auth.AuthService;
 import com.eventtix.user.entities.User;
 import org.junit.jupiter.api.BeforeEach;

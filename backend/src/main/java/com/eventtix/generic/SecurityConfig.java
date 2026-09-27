@@ -1,8 +1,10 @@
 package com.eventtix.generic;
 
+import com.eventtix.generic.dtos.ErrorDto;
 import com.eventtix.user.UserService;
 import com.eventtix.user.auth.JwtAuthenticationFilter;
 import com.eventtix.user.auth.RefreshTokenInvalidationLogoutHandler;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.tomcat.util.http.parser.Cookie;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,11 +28,16 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 
 @RequiredArgsConstructor
 @Configuration
 public class SecurityConfig {
+    private static final String UNAUTHORIZED_MESSAGE = "You have to be logged in to access this resource";
+    private static final String FORBIDDEN_MESSAGE = "You don't have permission to access this resource";
+
     private final UserService userService;
     private final List<HttpSecurityCustomizer> httpSecurityCustomizers;
     private final PasswordEncoder passwordEncoder;
@@ -65,13 +72,30 @@ public class SecurityConfig {
                     })
             )
             .exceptionHandling(c-> {
-                c.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+                c.authenticationEntryPoint((request, response, authException) -> {
+                    generateAuthErrorResponse(objectMapper, response, HttpStatus.UNAUTHORIZED,
+                            UNAUTHORIZED_MESSAGE);
+                });
                 c.accessDeniedHandler((req, res, ex) -> {
-                    res.setStatus(HttpStatus.FORBIDDEN.value());
+                    generateAuthErrorResponse(objectMapper, res, HttpStatus.FORBIDDEN,
+                            FORBIDDEN_MESSAGE);
                 });
             })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static void generateAuthErrorResponse(ObjectMapper objectMapper, HttpServletResponse response,
+                                                  HttpStatus httpStatus, String errorDtoMessage) throws IOException {
+        response.setStatus(httpStatus.value());
+        response.setContentType("application/json");
+
+        var errorDto = new ErrorDto(
+                errorDtoMessage,
+                new HashMap<>()
+        );
+        response.getWriter().write(objectMapper.writeValueAsString(errorDto));
+        response.getWriter().flush();
     }
 
 

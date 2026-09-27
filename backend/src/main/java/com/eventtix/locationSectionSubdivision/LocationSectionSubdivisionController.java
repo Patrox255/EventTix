@@ -3,18 +3,19 @@ package com.eventtix.locationSectionSubdivision;
 import com.eventtix.generic.dtos.ErrorDto;
 import com.eventtix.locationSectionSubdivision.dtos.CreateLocationSectionSubdivisionRequest;
 import com.eventtix.locationSectionSubdivision.dtos.LocationSectionSubdivisionDto;
-import com.eventtix.event.exceptions.GridSizeExceededException;
-import com.eventtix.event.exceptions.LocationSectionSubdivisionNotFoundException;
-import com.eventtix.event.exceptions.SeatedSectionNotFoundException;
-import com.eventtix.location.UserNotAllowedToEditLocationDataException;
-import com.eventtix.event.mappers.LocationSectionSubdivisionMapper;
-import com.eventtix.event.mappers.SeatedSectionMapper;
+import com.eventtix.locationSectionSubdivision.exceptions.GridSizeExceededException;
+import com.eventtix.locationSectionSubdivision.exceptions.LocationSectionSubdivisionNotFoundException;
+import com.eventtix.locationSectionSubdivision.exceptions.SeatedSectionNotFoundException;
+import com.eventtix.location.exceptions.UserNotAllowedToEditLocationDataException;
+import com.eventtix.locationSectionSubdivision.mappers.LocationSectionSubdivisionMapper;
+import com.eventtix.locationSectionSubdivision.mappers.SeatedSectionMapper;
 import com.eventtix.user.auth.AuthService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequestMapping("/location-section-subdivisions")
@@ -26,13 +27,15 @@ public class LocationSectionSubdivisionController {
     private final SeatedSectionMapper seatedSectionMapper;
 
     @PostMapping
-    public ResponseEntity<LocationSectionSubdivisionDto> createLocationSectionSubdivision(
-            @Valid @RequestBody CreateLocationSectionSubdivisionRequest request
+    public ResponseEntity<Void> createLocationSectionSubdivision(
+            @Valid @RequestBody CreateLocationSectionSubdivisionRequest request,
+            UriComponentsBuilder uriComponentsBuilder
             ) {
         var curUserId = authService.getAuthUserDetails().getId();
         locationSectionSubdivisionService.isUserAllowedToManageLocationSectionSubdivision(request.getLocationId(), curUserId);
-        return ResponseEntity.ok(locationSectionSubdivisionMapper.toDto(locationSectionSubdivisionService.createLocationSectionSubdivision(
-                request, curUserId)));
+        var res = locationSectionSubdivisionService.createLocationSectionSubdivision(request, curUserId);
+        var uri = uriComponentsBuilder.path("/location-section-subdivisions/{id}").buildAndExpand(res.getId()).toUri();
+        return ResponseEntity.created(uri).build();
     }
 
     @ExceptionHandler({LocationSectionSubdivisionNotFoundException.class, GridSizeExceededException.class})

@@ -34,3 +34,4 @@ backend/!**/src/test/**/build/
 
 backend/.env
 frontend/node_modules/**
+frontend/.env

@@ -1,7 +1,7 @@
 package com.eventtix.locationSectionSubdivision.entities;
 
 import com.eventtix.event.entities.Ticket;
-import com.eventtix.event.exceptions.CannotDetermineNextSeatNumberWithinSectionException;
+import com.eventtix.locationSectionSubdivision.exceptions.CannotDetermineNextSeatNumberWithinSectionException;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

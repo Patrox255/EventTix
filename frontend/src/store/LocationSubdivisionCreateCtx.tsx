@@ -5,6 +5,7 @@ import useManageDebouncedAndSavedVal, {
 } from "@/hooks/useManageDebouncedAndSavedVal";
 import {
   LocationSectionSubdivisionCreateDtoSchema,
+  type ILocationGridCell,
   type ILocationGridDefinition,
   type ILocationSeatedSectionWithSeatsDto,
   type ILocationSectionSubdivisionCreateDto,
@@ -12,10 +13,7 @@ import {
 } from "@/lib/zodValidationSchemas";
 import { createContext, useState } from "react";
 import z from "zod";
-import type {
-  ILocationSubdivisionSectionsInfoCtxActiveSectionEntry,
-  LocationSubdivisionSectionsType,
-} from "./LocationSubdivisionSectionsInfoCtx";
+import { LocationSubdivisionSectionsType } from "./LocationSubdivisionSectionsInfoCtx";
 
 export const DEFAULT_SUBDIVISION_AND_SECTIONS_CREATED_BY_USER_ID =
   "created-by-user-default-id";
@@ -42,6 +40,27 @@ export type LocationSectionCurrentlyBeingEdited = {
   type: LocationSubdivisionSectionsType;
 } | null;
 
+export const LocationSectionCellsDrawingMode = {
+  MANUAL: "manual",
+  LINE: "line",
+  RADIUS: "radius",
+};
+export const LocationSectionCellsDrawingModeArray = Object.values(
+  LocationSectionCellsDrawingMode,
+);
+export type LocationSectionCellsDrawingMode =
+  (typeof LocationSectionCellsDrawingMode)[keyof typeof LocationSectionCellsDrawingMode];
+
+export const SeatedSectionRenderMode = {
+  SEATS: "seats",
+  GRID: "grid",
+};
+export const seatedSectionRenderModeArray = Object.values(
+  SeatedSectionRenderMode,
+);
+export type SeatedSectionRenderMode =
+  (typeof SeatedSectionRenderMode)[keyof typeof SeatedSectionRenderMode];
+
 export interface ILocationSubdivisionCreateCtx extends ILocationSubdivisionCreateCtxPropsPart {
   createdSubdivisions: createdSubdivisions;
   setCreatedSubdivisions: setCreatedSubdivisions;
@@ -49,17 +68,21 @@ export interface ILocationSubdivisionCreateCtx extends ILocationSubdivisionCreat
   setCurCreatedSubdivisionIndex: React.Dispatch<
     React.SetStateAction<number | null>
   >;
-  currentlyEditedSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null;
-  setCurrentlyEditedSectionEntry: React.Dispatch<
-    React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null>
-  >;
-  sectionCurrentlyBeingEdited: LocationSectionCurrentlyBeingEdited;
-  setSectionCurrentlyBeingEdited: React.Dispatch<
-    React.SetStateAction<LocationSectionCurrentlyBeingEdited>
-  >;
   dialogInformation: ILocationSubdivisionCreateCtxDialogInformation;
   setDialogInformation: React.Dispatch<
     React.SetStateAction<ILocationSubdivisionCreateCtxDialogInformation>
+  >;
+  locationCellsDrawingMode: LocationSectionCellsDrawingMode;
+  setLocationCellsDrawingMode: React.Dispatch<
+    React.SetStateAction<LocationSectionCellsDrawingMode>
+  >;
+  seatedSectionRenderMode?: SeatedSectionRenderMode;
+  setSeatedSectionRenderMode: React.Dispatch<
+    React.SetStateAction<SeatedSectionRenderMode | undefined>
+  >;
+  beforeOperationGridCells: ILocationGridCell[] | null;
+  setBeforeOperationGridCells: React.Dispatch<
+    React.SetStateAction<ILocationGridCell[] | null>
   >;
 }
 
@@ -74,12 +97,14 @@ export const LocationSubdivisionCreateCtx =
     curCreatedSubdivisionIndex: null,
     setCurCreatedSubdivisionIndex: () => {},
     canCreate: false,
-    currentlyEditedSectionEntry: null,
-    setCurrentlyEditedSectionEntry: () => {},
-    sectionCurrentlyBeingEdited: null,
-    setSectionCurrentlyBeingEdited: () => {},
     dialogInformation: null,
     setDialogInformation: () => {},
+    locationCellsDrawingMode: LocationSectionCellsDrawingMode.MANUAL,
+    setLocationCellsDrawingMode: () => {},
+    seatedSectionRenderMode: undefined,
+    setSeatedSectionRenderMode: () => {},
+    beforeOperationGridCells: null,
+    setBeforeOperationGridCells: () => {},
   });
 
 const deserializeCreatedSubdivisionsStable = genDeserializeObjectStable(
@@ -96,18 +121,21 @@ export default function LocationSubdivisionCreateCtxProvider({
     useState<createdSubdivisions>([]);
   const [createdSubdivisionsDebounced, setCreatedSubdivisionsDebounced] =
     useState<createdSubdivisions>([]);
-  const [currentlyEditedSectionEntry, setCurrentlyEditedSectionEntry] =
-    useState<ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null>(
-      null,
-    );
-
-  const [sectionCurrentlyBeingEdited, setSectionCurrentlyBeingEdited] =
-    useState<LocationSectionCurrentlyBeingEdited>(null);
   const [curCreatedSubdivisionIndex, setCurCreatedSubdivisionIndex] = useState<
     number | null
   >(null);
   const [dialogInformation, setDialogInformation] =
     useState<ILocationSubdivisionCreateCtxDialogInformation>(null);
+  const [locationCellsDrawingMode, setLocationCellsDrawingMode] =
+    useState<LocationSectionCellsDrawingMode>(
+      LocationSectionCellsDrawingMode.MANUAL,
+    );
+  const [seatedSectionRenderMode, setSeatedSectionRenderMode] = useState<
+    SeatedSectionRenderMode | undefined
+  >(undefined);
+  const [beforeOperationGridCells, setBeforeOperationGridCells] = useState<
+    ILocationGridCell[] | null
+  >(null);
 
   useManageDebouncedAndSavedVal({
     val: createdSubdivisions,
@@ -129,12 +157,14 @@ export default function LocationSubdivisionCreateCtxProvider({
         setCreatedSubdivisions,
         curCreatedSubdivisionIndex,
         setCurCreatedSubdivisionIndex,
-        currentlyEditedSectionEntry,
-        setCurrentlyEditedSectionEntry,
         dialogInformation,
         setDialogInformation,
-        sectionCurrentlyBeingEdited,
-        setSectionCurrentlyBeingEdited,
+        locationCellsDrawingMode,
+        setLocationCellsDrawingMode,
+        seatedSectionRenderMode,
+        setSeatedSectionRenderMode,
+        beforeOperationGridCells,
+        setBeforeOperationGridCells,
         ...props,
       }}
     >

@@ -13,7 +13,6 @@ public class UserHttpSecurity implements HttpSecurityCustomizer {
         registry
                 .requestMatchers(HttpMethod.POST, "/users/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/users").permitAll()
-                .requestMatchers(HttpMethod.POST, "/users/refresh-token").permitAll()
-                .requestMatchers(HttpMethod.GET, "/users/csrf-init").permitAll();
+                .requestMatchers(HttpMethod.POST, "/users/refresh-token").permitAll();
     }
 }
