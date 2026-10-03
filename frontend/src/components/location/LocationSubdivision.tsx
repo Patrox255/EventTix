@@ -1,4 +1,6 @@
 import {
+  client,
+  createLocationSectionSubdivision,
   getLocationSectionSubdivisionById,
   getSeatedSectionSeatsDataById,
   type ILocationDto,
@@ -6,8 +8,9 @@ import {
   type tanstackBackendErrorType,
 } from "@/lib/http";
 import { Card, CardContent } from "../ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  getLocationByIdQueryKey,
   getLocationSectionSubdivisionByIdQueryKey,
   getSeatedSectionSeatsDataByIdQueryKey,
 } from "@/lib/queryKeys";
@@ -20,24 +23,24 @@ import {
   LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS,
 } from "@/lib/utils";
 import ErrorAlert from "../ErrorAlert";
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import LocationSubdivisionGridSection from "./LocationSubdivisionGridSection";
 import LocationSubdivisionSectionsInfoCtxProvider, {
-  filterGridCellsNotToOverlapWithSections,
-  isOccupiedBySections,
   LocationSubdivisionSectionsInfoCtx,
   LocationSubdivisionSectionsType,
   type ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData,
 } from "@/store/LocationSubdivisionSectionsInfoCtx";
-import { HammerIcon, MinusIcon, PlusIcon, Trash2, Undo } from "lucide-react";
+import {
+  HammerIcon,
+  HandIcon,
+  MinusIcon,
+  PencilIcon,
+  PlusIcon,
+  SaveIcon,
+  Trash2,
+  Undo,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -51,14 +54,13 @@ import LocationSubdivisionGridCell, {
 } from "./LocationSubdivisionGridCell";
 import IconBaseBtn from "../IconBaseBtn";
 import LocationSubdivisionSkeleton from "./LocationSubdivisionSkeleton";
-import { before, isEqual } from "lodash";
+import { isEqual } from "lodash";
 import {
   DEFAULT_SUBDIVISION_GRID_DEFINITION,
-  LocationSectionCellsDrawingModeArray,
+  getLocationSectionCellsDrawingModesBasedOnCurrentData,
   LocationSubdivisionCreateCtx,
   SeatedSectionRenderMode,
   seatedSectionRenderModeArray,
-  type setCreatedSubdivisions,
 } from "@/store/LocationSubdivisionCreateCtx";
 import SubdivisionSelectEntry from "./LocationSubdivisionSelectEntry";
 import {
@@ -69,55 +71,46 @@ import {
   type ILocationSeatDto,
   type ILocationSeatedSectionDto,
   type ILocationSeatedSectionWithSeatsDto,
-  type ILocationSectionBase,
   type ILocationSectionSubdivisionDto,
   type ILocationStandingSectionDto,
 } from "@/lib/zodValidationSchemas";
 import { produce } from "immer";
 import InputLabel from "../InputLabel";
 import { toast } from "sonner";
-import { Label } from "../ui/label";
 import SubdivisionTooltip from "./LocationSubdivisionTooltip";
 import LocationSubdivisionGridContainer from "./LocationSubdivisionGridContainer";
-import LocationSubdivisionCreateDialog, {
-  DEFAULT_SEATED_SECTION_GRID_DEFINITION,
-  DEFAULT_STANDING_SECTION_MAX_CAPACITY,
-} from "./LocationSubdivisionCreateDialog";
+import LocationSubdivisionCreateDialog from "./LocationSubdivisionCreateDialog";
 import { InstructionList, type Instruction } from "../InstructionList";
 import LocationSubdivisionIcon from "./LocationSubdivisionIcon";
 import { deserializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
 import FunctionalButton from "../FunctionalButton";
+import { useGridSelection } from "@/hooks/LocationSubdivision/useGridSelection";
 import {
-  useGridSelection,
-  type GridCell,
-} from "@/hooks/LocationSubdivision/useGridSelection";
-import { generateSeatNumbers, getHoveredSeat } from "@/lib/seatUtils";
+  createdSubdivisionToCreateLocationSectionSubdivisionRequest,
+  generateHandleUpdateSectionFn,
+  getGridCellsOrSeatsUponChangeCommit,
+  getHoveredSeat,
+  LocationSubdivisionGridDimensionsChange,
+  subdivisionOrSeatedSectionGridDimensionsChangeFnGenerator,
+} from "@/lib/locationSectionSubdivisionUtils";
 import LocationSubdivisionSeatGridCell from "./LocationSubdivisionSeatGridCell";
+import GridDimensionsController from "./GridDimensionsController";
+import LocationSubdivisionEditSeatDialog from "./LocationSubdivisionEditSeatDialog";
+import useManageSubdivisionSectionChanges from "@/hooks/LocationSubdivision/useManageSubdivisionSectionChanges";
+import type { CreateLocationSectionSubdivisionRequest } from "@/generated/api/types";
 
 const SAME_NAME_TOAST_DELAY = 3000;
-
-const gridSubdivisionGridDimensionsChangeFnGenerator: (
-  property: keyof ILocationGridDefinition,
-  setCreatedSubdivisions: setCreatedSubdivisions,
-  curCreatedSubdivisionIndex: number | null,
-) => (newVal: string) => void =
-  (property, setCreatedSubdivisions, curCreatedSubdivisionIndex) =>
-  (newVal) => {
-    const newValNumber = parseInt(newVal);
-    if (isNaN(newValNumber) || newValNumber <= 0)
-      return toast.error("Please enter a valid number for grid dimension.");
-    setCreatedSubdivisions(
-      produce((draft) => {
-        const curSubdivision = draft[curCreatedSubdivisionIndex!];
-        curSubdivision.gridDefinition[property] = newValNumber;
-      }),
-    );
-  };
+const DEFAULT_CREATE_SUBDIVISION_ERROR_MESSAGE =
+  "Failed to create subdivision. Check the notification for details.";
 
 function LocationSubdivisionInner({
   subdivisionGridDefinitionDimensions,
+  locationId,
+  onSuccessfullyCreated,
 }: {
   subdivisionGridDefinitionDimensions: ILocationGridDefinition;
+  locationId: string;
+  onSuccessfullyCreated: (newIdx: number) => void;
 }) {
   const {
     seatedSections,
@@ -143,8 +136,10 @@ function LocationSubdivisionInner({
     setLocationCellsDrawingMode,
     seatedSectionRenderMode,
     setSeatedSectionRenderMode,
-    beforeOperationGridCells,
-    setBeforeOperationGridCells,
+    beforeOperationState,
+    setBeforeOperationState,
+    seatBeingEdited,
+    setSeatBeingEdited,
   } = useContext(LocationSubdivisionCreateCtx);
   const curCreatedSubdivision =
     curCreatedSubdivisionIndex !== null
@@ -170,11 +165,14 @@ function LocationSubdivisionInner({
     highlightedGridCellEntry,
     curSeatedSectionSeatsData,
     curCreatedSubdivisionIndex !== null,
+    seatedSectionRenderMode,
     selectedSectionEntry,
   );
   const curGridDefinitionDimensions =
-    selectedSeatedSection?.gridDefinition ??
-    subdivisionGridDefinitionDimensions;
+    selectedSectionEntry?.type === LocationSubdivisionSectionsType.SEATED &&
+    seatedSectionRenderMode === SeatedSectionRenderMode.SEATS
+      ? selectedSeatedSection!.gridDefinition!
+      : subdivisionGridDefinitionDimensions;
 
   const { isLoading, error, data } = useQuery<
     ILocationSeatedSectionWithSeatsDto,
@@ -221,43 +219,23 @@ function LocationSubdivisionInner({
     else return formatZodErrors(res.error);
   }, [selectedSectionEntry]);
 
-  const handleUpdateSection = (
-    field:
-      | keyof ILocationStandingSectionDto
-      | keyof ILocationSeatedSectionDto
-      | keyof ILocationSeatedSectionWithSeatsDto,
-    value: string | number | boolean | object,
-  ) => {
-    if (!selectedSectionEntry || curCreatedSubdivisionIndex === null) return;
-
-    setCreatedSubdivisions(
-      produce((draft) => {
-        const sub = draft[curCreatedSubdivisionIndex];
-        const sectionList =
-          selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED
-            ? sub.seatedSections
-            : sub.standingSections;
-        const section = sectionList.find(
-          (s) => s.id === selectedSectionEntry.section.id,
-        );
-        if (section) {
-          // @ts-expect-error - Dynamic field assignment for brevity
-          section[field] = value;
-        }
-      }),
-    );
-
-    setSelectedSectionEntry((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        section: {
-          ...prev.section,
-          [field]: value,
-        },
-      };
+  const handleUpdateSection = generateHandleUpdateSectionFn(
+    setCreatedSubdivisions,
+    setSelectedSectionEntry,
+  );
+  const createdSubdivisionGridDefinitionChangeFn =
+    subdivisionOrSeatedSectionGridDimensionsChangeFnGenerator({
+      type: LocationSubdivisionGridDimensionsChange.SUBDIVISION,
+      curCreatedSubdivisionIndex,
+      setCreatedSubdivisions,
     });
-  };
+  const createdSeatedSectionGridDefinitionChangeFn =
+    subdivisionOrSeatedSectionGridDimensionsChangeFnGenerator({
+      type: LocationSubdivisionGridDimensionsChange.SEATED_SECTION,
+      handleUpdateSection,
+      curCreatedSubdivisionIndex,
+      curSelectedSectionEntry: selectedSectionEntry,
+    });
 
   const {
     previewCells,
@@ -266,80 +244,56 @@ function LocationSubdivisionInner({
     cancelSelection,
     anchor,
   } = useGridSelection(
-    (cells, anchor) => {
+    (cells, anchor, isContinuousDrag) => {
       if (!selectedSectionEntry || curCreatedSubdivisionIndex === null) return;
 
       const currentSubdivision =
         createdSubdivisions[curCreatedSubdivisionIndex];
       const currentGridCells = selectedSectionEntry.section.gridCells;
-      const isHandlingSeats =
-        selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED &&
-        seatedSectionRenderMode === SeatedSectionRenderMode.SEATS;
-      const currentSeatsGridCells = isHandlingSeats
-        ? (
-            (selectedSectionEntry.section as ILocationSeatedSectionWithSeatsDto)
-              .seats ?? []
-          ).map((seat) => ({ x: seat.coordinateX, y: seat.coordinateY }))
-        : [];
-      const isErasing = (
-        isHandlingSeats ? currentSeatsGridCells : currentGridCells
-      ).some((c) => c.x === anchor.x && c.y === anchor.y);
-      console.log(`Seated section seats isErasing debug: `, {
-        isHandlingSeats,
-        currentSeatsGridCells,
-        currentGridCells,
+      const { data, isHandlingSeats } = getGridCellsOrSeatsUponChangeCommit({
+        selectedSectionEntry,
+        currentSubdivision,
         anchor,
-        isErasing,
+        changeCommitCells: cells,
+        currentGridCells,
+        setBeforeOperationState,
+        seatedSectionRenderMode,
+        beforeOperationState,
+        isContinuousDrag,
       });
-      let newGridCells = isHandlingSeats
-        ? [...currentSeatsGridCells]
-        : [...currentGridCells];
-      setBeforeOperationGridCells([...currentGridCells]);
 
-      const updateCells = (cell: ILocationGridCell) => {
-        const isAlreadyOurs = currentGridCells.some(
-          (curCell) => curCell.x === cell.x && curCell.y === cell.y,
-        );
-        if (isErasing && isAlreadyOurs) {
-          newGridCells = newGridCells.filter(
-            (curCell) => !(curCell.x === cell.x && curCell.y === cell.y),
-          );
-        } else if (!isErasing && !isAlreadyOurs) {
-          newGridCells = [...newGridCells, cell];
-        }
-      };
-
-      // In case of handling seats, we don't need to check for overlapping with other sections,
-      // as the seats are only relevant to the current seated section.
       if (isHandlingSeats) {
-        cells.forEach((cell) => updateCells(cell));
-        const seatNumbersMap = generateSeatNumbers(newGridCells);
-        console.log(
-          `Before updating seats, newGridCells:`,
-          currentSeatsGridCells,
-        );
-        console.log(`After updating seats, newGridCells:`, newGridCells);
-
         handleUpdateSection(
           "seats",
-          newGridCells.map<ILocationSeatDto>((c) => ({
-            coordinateX: c.x,
-            coordinateY: c.y,
-            seatNumber: seatNumbersMap.get(`${c.x},${c.y}`) ?? "",
-            id: "",
-          })),
+          data as ILocationSeatDto[],
+          selectedSectionEntry,
+          curCreatedSubdivisionIndex,
         );
-        return;
+      } else {
+        handleUpdateSection(
+          "gridCells",
+          data as ILocationGridCell[],
+          selectedSectionEntry,
+          curCreatedSubdivisionIndex,
+        );
       }
-
-      filterGridCellsNotToOverlapWithSections(
-        cells,
-        currentSubdivision,
-        selectedSectionEntry,
-      ).forEach((cell) => {
-        updateCells(cell);
-        handleUpdateSection("gridCells", newGridCells);
-      });
+    },
+    (cell) => {
+      if (
+        !selectedSectionEntry ||
+        curCreatedSubdivisionIndex === null ||
+        !selectedSeatedSection ||
+        seatedSectionRenderMode !== SeatedSectionRenderMode.SEATS
+      )
+        return;
+      const curSeats =
+        (selectedSeatedSection as ILocationSeatedSectionWithSeatsDto).seats ??
+        [];
+      const clickedSeat = curSeats.find(
+        (seat) => seat.coordinateX === cell.x && seat.coordinateY === cell.y,
+      );
+      if (!clickedSeat) return;
+      setSeatBeingEdited(clickedSeat);
     },
     locationCellsDrawingMode,
     curGridDefinitionDimensions,
@@ -348,29 +302,29 @@ function LocationSubdivisionInner({
     if (!selectedSectionEntry || curCreatedSubdivisionIndex === null) return [];
     const currentSubdivision = createdSubdivisions[curCreatedSubdivisionIndex];
     const currentGridCells = selectedSectionEntry.section.gridCells;
-    const isErasing = anchor
-      ? currentGridCells.some((c) => c.x === anchor.x && c.y === anchor.y)
-      : false;
-
-    return filterGridCellsNotToOverlapWithSections(
-      previewCells,
+    const { data, isHandlingSeats } = getGridCellsOrSeatsUponChangeCommit({
+      anchor,
+      changeCommitCells: previewCells,
+      currentGridCells,
       currentSubdivision,
       selectedSectionEntry,
-    ).filter((cell) => {
-      if (anchor) {
-        const isAlreadyOurs = currentGridCells.some(
-          (c) => c.x === cell.x && c.y === cell.y,
-        );
-        if (!isErasing && isAlreadyOurs) return false;
-        if (isErasing && !isAlreadyOurs) return false;
-      }
-      return true;
+      seatedSectionRenderMode,
+      getOnlyNewlyAddedCells: true,
     });
+    return data.map((cell) => ({
+      x: isHandlingSeats
+        ? (cell as ILocationSeatDto).coordinateX
+        : (cell as ILocationGridCell).x,
+      y: isHandlingSeats
+        ? (cell as ILocationSeatDto).coordinateY
+        : (cell as ILocationGridCell).y,
+    }));
   }, [
     anchor,
     createdSubdivisions,
     curCreatedSubdivisionIndex,
     previewCells,
+    seatedSectionRenderMode,
     selectedSectionEntry,
   ]);
   const dynamicDrawingModeInstructions = useMemo<Instruction[]>(() => {
@@ -390,13 +344,35 @@ function LocationSubdivisionInner({
       ];
     }
 
-    if (seatedSectionRenderMode === SeatedSectionRenderMode.SEATS) {
+    const continuouseDragInstruction: Instruction = {
+      title: "Continuous Draw",
+      description:
+        "Click and drag to continuously add or remove cells to the section.",
+      icon: <HandIcon className="w-4 h-4" />,
+    };
+
+    if (
+      selectedSectionEntry &&
+      selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED &&
+      seatedSectionRenderMode === SeatedSectionRenderMode.SEATS
+    ) {
       return [
         {
           title: "Seat Management",
           description:
             "Click on seats to select them or use tools to generate a seating layout.",
           icon: <HammerIcon className="w-4 h-4" />,
+        },
+        {
+          title: "Edit Seat Label",
+          description:
+            "Click on a seat to edit its label. You can also remove the custom label if needed.",
+          icon: <PencilIcon className="w-4 h-4" />,
+        },
+        {
+          ...continuouseDragInstruction,
+          description:
+            "Click and drag to continuously add or remove seats to the section.",
         },
       ];
     }
@@ -410,6 +386,7 @@ function LocationSubdivisionInner({
           "Click individual cells to add them to the section. Click an owned cell to erase it.",
         icon: <HammerIcon className="w-4 h-4" />,
       });
+      instructions.push(continuouseDragInstruction);
     } else if (locationCellsDrawingMode === "line") {
       instructions.push({
         title: "Draw Line",
@@ -458,114 +435,107 @@ function LocationSubdivisionInner({
   }, [anchor, cancelSelection, selectedSectionEntry?.isEditable]);
 
   const curSelectedSectionIdentifier = `${selectedSectionEntry?.type}-${selectedSectionEntry?.section.id}`;
-  // We want to reset the beforeOperationGridCells whenever the selected section changes,
+  // We want to reset the beforeOperationGridCells whenever the selected section or the render mode in case of seated sections changes,
   // so that we don't accidentally use stale data when switching between sections.
   useEffect(() => {
-    setBeforeOperationGridCells(null);
-  }, [setBeforeOperationGridCells, curSelectedSectionIdentifier]);
+    setBeforeOperationState(null);
+  }, [
+    setBeforeOperationState,
+    seatedSectionRenderMode,
+    curSelectedSectionIdentifier,
+  ]);
+
+  const {
+    handleChangeSectionType,
+    handleDeleteSection,
+    handleRemoveCustomSeatNumber,
+    handleRevertLastChange,
+    handleSaveCustomSeatNumber,
+  } = useManageSubdivisionSectionChanges({
+    selectedSectionEntry,
+    curCreatedSubdivisionIndex,
+    setCreatedSubdivisions,
+    setSelectedSectionEntry,
+    beforeOperationState,
+    handleUpdateSection,
+    setBeforeOperationState,
+    setSeatBeingEdited,
+    seatBeingEdited,
+  });
+
+  const {
+    isPending: isCreatingSubdivision,
+    mutate: createLocationSectionSubdivisionMutate,
+    error: createSubdivisionRawError,
+  } = useMutation<
+    void,
+    tanstackBackendErrorType,
+    CreateLocationSectionSubdivisionRequest
+  >({
+    mutationFn: createLocationSectionSubdivision,
+    onSuccess: async (data, variables) => {
+      toast.success("Subdivision created successfully");
+      const curLocationData = client.getQueryData<ILocationDto>(
+        getLocationByIdQueryKey(locationId),
+      );
+      console.log(`curLocationData: `, curLocationData);
+      await client.invalidateQueries({
+        queryKey: getLocationByIdQueryKey(locationId),
+      });
+      const updatedLocation = client.getQueryData<ILocationDto>(
+        getLocationByIdQueryKey(locationId),
+      );
+      console.log(`updatedLocation: `, updatedLocation);
+      setCreatedSubdivisions(
+        produce((draft) => {
+          const curSubdivision = draft[curCreatedSubdivisionIndex!];
+          if (curSubdivision) {
+            draft.splice(curCreatedSubdivisionIndex!, 1);
+          }
+        }),
+      );
+      setCurCreatedSubdivisionIndex(null);
+      setSelectedSectionEntry(null);
+
+      if (updatedLocation) {
+        const newIdx = updatedLocation.subdivisionsInfo.findIndex(
+          (sub) => sub.name === variables.name,
+        );
+        if (newIdx !== -1) {
+          onSuccessfullyCreated(newIdx);
+        }
+      }
+    },
+    meta: {
+      showToastError: true,
+      defaultErrorMesssage: DEFAULT_CREATE_SUBDIVISION_ERROR_MESSAGE,
+    },
+  });
+  const createSubdivisionError = extractErrorData(createSubdivisionRawError);
+  const createSubdivisionErrorToShow = createSubdivisionError?.error
+    ? createSubdivisionError.error
+    : createSubdivisionError?.errors
+      ? "The provided subdivision data is invalid. Please try again and if the issue persists, contact support or create the subdivision once again."
+      : null;
+  if (createSubdivisionError?.errors) {
+    console.error(
+      "Failed to create subdivision due to validation errors:",
+      createSubdivisionError.errors,
+    );
+  }
+  const handleSaveLocationSubdivision = () => {
+    if (curCreatedSubdivisionIndex === null) return;
+    const curSubdivision = createdSubdivisions[curCreatedSubdivisionIndex];
+    if (!curSubdivision) return;
+    const createRequest =
+      createdSubdivisionToCreateLocationSectionSubdivisionRequest(
+        curSubdivision,
+        locationId,
+      );
+    createLocationSectionSubdivisionMutate(createRequest);
+  };
 
   if (!curGridDefinitionDimensions) return null;
-
-  const createdSubdivisionGridDefinitionXDimensionChange =
-    gridSubdivisionGridDimensionsChangeFnGenerator(
-      "x",
-      setCreatedSubdivisions,
-      curCreatedSubdivisionIndex,
-    );
-  const createdSubdivisionGridDefinitionYDimensionChange =
-    gridSubdivisionGridDimensionsChangeFnGenerator(
-      "y",
-      setCreatedSubdivisions,
-      curCreatedSubdivisionIndex,
-    );
-
-  const handleDeleteSection = () => {
-    if (!selectedSectionEntry || curCreatedSubdivisionIndex === null) return;
-    setCreatedSubdivisions(
-      produce((draft) => {
-        const sub = draft[curCreatedSubdivisionIndex];
-        if (selectedSectionEntry.type === "seated") {
-          sub.seatedSections = sub.seatedSections.filter(
-            (section) => section.id !== selectedSectionEntry.section.id,
-          );
-        } else if (selectedSectionEntry.type === "standing") {
-          sub.standingSections = sub.standingSections.filter(
-            (section) => section.id !== selectedSectionEntry.section.id,
-          );
-        }
-      }),
-    );
-    setSelectedSectionEntry(null);
-    toast.success("Section deleted successfully.");
-  };
-  const handleChangeSectionType = () => {
-    if (!selectedSectionEntry || curCreatedSubdivisionIndex === null) return;
-    setCreatedSubdivisions(
-      produce((draft) => {
-        const sub = draft[curCreatedSubdivisionIndex];
-        const relatedSectionList =
-          selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED
-            ? sub.seatedSections
-            : sub.standingSections;
-        const relatedSectionIndex = relatedSectionList.findIndex(
-          (section) => section.id === selectedSectionEntry.section.id,
-        );
-        if (relatedSectionIndex === -1) return;
-
-        let newSection:
-          | ILocationSeatedSectionWithSeatsDto
-          | ILocationStandingSectionDto;
-        if (
-          selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED
-        ) {
-          sub.seatedSections = sub.seatedSections.filter(
-            (section) => section.id !== selectedSectionEntry.section.id,
-          );
-          newSection = {
-            id: generateNewNumberId(sub.standingSections),
-            name: selectedSectionEntry.section.name,
-            color: selectedSectionEntry.section.color,
-            gridCells: selectedSectionEntry.section.gridCells,
-            maxCapacity: DEFAULT_STANDING_SECTION_MAX_CAPACITY,
-            active: true,
-          } as ILocationStandingSectionDto;
-          sub.standingSections.push(newSection as ILocationStandingSectionDto);
-        } else {
-          sub.standingSections = sub.standingSections.filter(
-            (section) => section.id !== selectedSectionEntry.section.id,
-          );
-          newSection = {
-            id: generateNewNumberId(sub.seatedSections),
-            name: selectedSectionEntry.section.name,
-            color: selectedSectionEntry.section.color,
-            gridCells: selectedSectionEntry.section.gridCells,
-            gridDefinition: DEFAULT_SEATED_SECTION_GRID_DEFINITION,
-            seats: [],
-            active: true,
-          } as ILocationSeatedSectionWithSeatsDto;
-          sub.seatedSections.push(
-            newSection as ILocationSeatedSectionWithSeatsDto,
-          );
-        }
-        setSelectedSectionEntry((curEntry) => ({
-          ...curEntry!,
-          isEditable: true,
-          type:
-            selectedSectionEntry.type === LocationSubdivisionSectionsType.SEATED
-              ? LocationSubdivisionSectionsType.STANDING
-              : LocationSubdivisionSectionsType.SEATED,
-          section: newSection,
-        }));
-      }),
-    );
-  };
-  const handleRevertLastChange = () => {
-    if (beforeOperationGridCells && selectedSectionEntry) {
-      handleUpdateSection("gridCells", beforeOperationGridCells);
-      setBeforeOperationGridCells(null);
-      toast.success("Reverted last change.");
-    }
-  };
 
   const selectedSectionEntrySwitchType =
     selectedSectionEntry?.type !== undefined
@@ -639,411 +609,401 @@ function LocationSubdivisionInner({
   );
 
   return (
-    <Card>
-      <CardContent className="flex flex-row justify-center items-stretch gap-4">
-        <article className="location-subdivision-main-wrapper flex flex-col justify-center items-center gap-4">
-          {(selectedSeatedSection || selectedStandingSection) && (
-            <>
-              <nav className="flex justify-between w-full items-center mb-4 flex-wrap gap-4">
-                <IconBaseBtn
-                  Icon={Undo}
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setSelectedSectionEntry(null);
-                    setSeatedSectionRenderMode(SeatedSectionRenderMode.GRID);
-                  }}
-                />
-                <div className="flex gap-4 items-center">
-                  {selectedSectionEntry?.type ===
-                    LocationSubdivisionSectionsType.SEATED && (
+    <>
+      <Card>
+        <CardContent className="flex flex-row justify-center items-stretch gap-4">
+          <article className="location-subdivision-main-wrapper flex flex-col justify-center items-center gap-4">
+            {(selectedSeatedSection || selectedStandingSection) && (
+              <>
+                <nav className="flex justify-between w-full items-center mb-4 flex-wrap gap-4">
+                  <IconBaseBtn
+                    Icon={Undo}
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setSelectedSectionEntry(null);
+                      setSeatedSectionRenderMode(SeatedSectionRenderMode.GRID);
+                    }}
+                  />
+                  <div className="flex gap-4 items-center">
+                    {selectedSectionEntry?.type ===
+                      LocationSubdivisionSectionsType.SEATED && (
+                      <div className="flex bg-muted p-1 rounded-md gap-1 border">
+                        {seatedSectionRenderModeArray.map((mode) => (
+                          <FunctionalButton
+                            variant={
+                              seatedSectionRenderMode === mode
+                                ? "default"
+                                : "ghost"
+                            }
+                            size="sm"
+                            onClick={() => setSeatedSectionRenderMode?.(mode)}
+                            key={mode}
+                          >
+                            {mode.replace(mode[0], mode[0].toUpperCase())}
+                          </FunctionalButton>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex bg-muted p-1 rounded-md gap-1 border">
-                      {seatedSectionRenderModeArray.map((mode) => (
+                      {getLocationSectionCellsDrawingModesBasedOnCurrentData(
+                        selectedSectionEntry,
+                      ).map((mode) => (
                         <FunctionalButton
                           variant={
-                            seatedSectionRenderMode === mode
+                            locationCellsDrawingMode === mode
                               ? "default"
                               : "ghost"
                           }
                           size="sm"
-                          onClick={() => setSeatedSectionRenderMode?.(mode)}
+                          onClick={() => setLocationCellsDrawingMode?.(mode)}
                           key={mode}
                         >
                           {mode.replace(mode[0], mode[0].toUpperCase())}
                         </FunctionalButton>
                       ))}
                     </div>
-                  )}
-
-                  <div className="flex bg-muted p-1 rounded-md gap-1 border">
-                    {LocationSectionCellsDrawingModeArray.map((mode) => (
+                    <div className="w-px bg-border mx-1 my-1" />
+                    {anchor && (
                       <FunctionalButton
-                        variant={
-                          locationCellsDrawingMode === mode
-                            ? "default"
-                            : "ghost"
-                        }
+                        variant="ghost"
                         size="sm"
-                        onClick={() => setLocationCellsDrawingMode?.(mode)}
-                        key={mode}
+                        onClick={cancelSelection}
                       >
-                        {mode.replace(mode[0], mode[0].toUpperCase())}
+                        Cancel Shape
                       </FunctionalButton>
-                    ))}
-                  </div>
-                  <div className="w-px bg-border mx-1 my-1" />
-                  {anchor && (
+                    )}
+
                     <FunctionalButton
                       variant="ghost"
                       size="sm"
-                      onClick={cancelSelection}
+                      onClick={handleRevertLastChange}
+                      disabled={!beforeOperationState}
+                      className={
+                        !beforeOperationState ? "opacity-50" : "text-amber-500"
+                      }
                     >
-                      Cancel Shape
+                      <Undo className="w-4 h-4 mr-2" />
+                      Revert
                     </FunctionalButton>
-                  )}
-
-                  <FunctionalButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleRevertLastChange}
-                    disabled={!beforeOperationGridCells}
-                    className={
-                      !beforeOperationGridCells
-                        ? "opacity-50"
-                        : "text-amber-500"
-                    }
-                  >
-                    <Undo className="w-4 h-4 mr-2" />
-                    Revert
-                  </FunctionalButton>
-                </div>
-
-                <header className="text-sm font-medium text-accent-foreground">
-                  {selectedSeatedSection && (
-                    <>Seated section: {selectedSeatedSection.name}</>
-                  )}
-                  {selectedStandingSection && (
-                    <>Standing section: {selectedStandingSection.name}</>
-                  )}
-                </header>
-              </nav>
-            </>
-          )}
-          <LocationSubdivisionGridContainer
-            gridDefinitionDimensions={curGridDefinitionDimensions}
-            onGridCellClick={handleCellClick}
-            onGridCellHover={(x, y) => {
-              if (
-                selectedSectionEntry?.type ===
-                  LocationSubdivisionSectionsType.SEATED &&
-                seatedSectionRenderMode === SeatedSectionRenderMode.SEATS
-              )
-                return;
-              handleCellHover(x, y);
-            }}
-          >
-            <motion.div
-              className={`absolute top-0 left-0 z-20`}
-              style={{
-                backgroundImage: `radial-gradient(circle, #cbd5e1 1px, transparent 1px)`,
-                backgroundSize: `${DEFAULT_CELL_SIZE}px ${DEFAULT_CELL_SIZE}px`,
-              }}
-              animate={{
-                width: curGridDefinitionDimensions.x * DEFAULT_CELL_SIZE,
-                height: curGridDefinitionDimensions.y * DEFAULT_CELL_SIZE,
-              }}
-            />
-            {content}
-            {selectedSectionEntry &&
-              ((selectedSectionEntry.type ===
-                LocationSubdivisionSectionsType.SEATED &&
-                seatedSectionRenderMode === SeatedSectionRenderMode.GRID) ||
-                selectedSectionEntry.type ===
-                  LocationSubdivisionSectionsType.STANDING) &&
-              validPreviewCells?.map((cell) => (
-                <LocationSubdivisionGridCell
-                  isPreviewCell={true}
-                  x={cell.x}
-                  y={cell.y}
-                  color={selectedSectionEntry.section.color}
-                  key={`${selectedSectionEntry.section.id}-preview-${cell.x}-${cell.y}`}
-                />
-              ))}
-
-            <SubdivisionTooltip />
-          </LocationSubdivisionGridContainer>
-          {curCreatedSubdivisionIndex !== null &&
-            dynamicDrawingModeInstructions.length > 0 && (
-              <InstructionList instructions={dynamicDrawingModeInstructions} />
-            )}
-        </article>
-        {canCreate && (
-          <nav className="location-subdivision-create-menu flex flex-col h-full justify-start items-center">
-            <FunctionalButton
-              variant={"default"}
-              onClick={() => {
-                setCreatedSubdivisions((prev) => [
-                  ...prev,
-                  {
-                    name: determineNextCreatedSubdivisionName(prev),
-                    active: true,
-                    gridDefinition: DEFAULT_SUBDIVISION_GRID_DEFINITION,
-                    maxCapacity: 0,
-                    seatedSections: [],
-                    standingSections: [],
-                    id: generateNewNumberId(createdSubdivisions),
-                  },
-                ]);
-                setCurCreatedSubdivisionIndex(createdSubdivisions.length);
-              }}
-              className="mb-6"
-            >
-              Create a new subdivision
-            </FunctionalButton>
-            {curCreatedSubdivision && !selectedSectionEntry && (
-              <article className="location-subdivision-control-menu flex flex-col justify-center items-center gap-4">
-                <InputLabel
-                  val={curCreatedSubdivision.name}
-                  htmlFor="new-subdivision-name"
-                  visibleLabel="Subdivision name"
-                  onChange={(newVal) => {
-                    setCreatedSubdivisions(
-                      produce((draft) => {
-                        const curSubdivision =
-                          draft[curCreatedSubdivisionIndex!];
-                        const sameNameCreatedSubdivision = draft.find(
-                          (sub) =>
-                            sub.name === newVal && sub.id !== curSubdivision.id,
-                        );
-                        const sameNameExistingSubdivision =
-                          curLocationSubdivisionsInfo.find(
-                            (sub) => sub.name === newVal,
-                          );
-
-                        if (
-                          !sameNameCreatedSubdivision &&
-                          !sameNameExistingSubdivision
-                        ) {
-                          curSubdivision.name = newVal;
-                        }
-
-                        if (sameNameToastDelay.current) return;
-
-                        if (sameNameCreatedSubdivision) {
-                          toast.error(
-                            `Subdivision with name "${newVal}" already exists among created subdivisions. Please choose a different name.`,
-                            { duration: SAME_NAME_TOAST_DELAY },
-                          );
-                        }
-                        if (sameNameExistingSubdivision) {
-                          toast.error(
-                            `Subdivision with name "${newVal}" already exists among existing subdivisions. Please choose a different name.`,
-                            { duration: SAME_NAME_TOAST_DELAY },
-                          );
-                        }
-                        sameNameToastDelay.current = true;
-                        setTimeout(
-                          () => (sameNameToastDelay.current = false),
-                          SAME_NAME_TOAST_DELAY,
-                        );
-
-                        return draft;
-                      }),
-                    );
-                  }}
-                />
-                <article className="flex flex-col justify-center items-center gap-2">
-                  <Label>Subdivision dimensions</Label>
-                  <article className="flex justify-center items-center gap-2 flex-wrap">
-                    {(["x", "y"] as (keyof ILocationGridDefinition)[]).map(
-                      (property) => {
-                        return (
-                          <article
-                            className="flex justify-center items-center gap-2 flex-wrap"
-                            key={property}
-                          >
-                            <InputLabel
-                              htmlFor={`create-subdivision-grid-dimensions-${property}`}
-                              className="items-center"
-                              val={String(
-                                curCreatedSubdivision.gridDefinition[property],
-                              )}
-                              onChange={
-                                property === "x"
-                                  ? createdSubdivisionGridDefinitionXDimensionChange
-                                  : createdSubdivisionGridDefinitionYDimensionChange
-                              }
-                              visibleLabel={
-                                property === "x" ? "Width" : "Height"
-                              }
-                            />
-                            <article className="flex justify-center items-center flex-col gap-2 flex-wrap">
-                              <IconBaseBtn
-                                Icon={MinusIcon}
-                                onClick={() =>
-                                  property === "x"
-                                    ? createdSubdivisionGridDefinitionXDimensionChange(
-                                        String(
-                                          curCreatedSubdivision.gridDefinition
-                                            .x - 1,
-                                        ),
-                                      )
-                                    : createdSubdivisionGridDefinitionYDimensionChange(
-                                        String(
-                                          curCreatedSubdivision.gridDefinition
-                                            .y - 1,
-                                        ),
-                                      )
-                                }
-                                size="xs"
-                              />
-                              <IconBaseBtn
-                                Icon={PlusIcon}
-                                onClick={() =>
-                                  property === "x"
-                                    ? createdSubdivisionGridDefinitionXDimensionChange(
-                                        String(
-                                          curCreatedSubdivision.gridDefinition
-                                            .x + 1,
-                                        ),
-                                      )
-                                    : createdSubdivisionGridDefinitionYDimensionChange(
-                                        String(
-                                          curCreatedSubdivision.gridDefinition
-                                            .y + 1,
-                                        ),
-                                      )
-                                }
-                                size="xs"
-                              />
-                            </article>
-                          </article>
-                        );
-                      },
-                    )}
-                  </article>
-                </article>
-              </article>
-            )}
-            {curCreatedSubdivision && selectedSectionEntry && (
-              <>
-                <article className="location-subdivision-section-edit-menu flex flex-col justify-start items-start gap-6 w-full p-4 border rounded-lg bg-card">
-                  <header className="flex justify-between items-center w-full gap-4">
-                    <h3 className="font-semibold text-primary capitalize">
-                      {selectedSectionEntry.type} section
-                    </h3>
-                    <FunctionalButton
-                      onClick={() => {
-                        setSelectedSectionEntry(null);
-                        handleChangeSectionType();
-                      }}
-                    >
-                      Change type to{" "}
-                      {selectedSectionEntrySwitchType?.replace(
-                        selectedSectionEntrySwitchType[0],
-                        selectedSectionEntrySwitchType[0].toUpperCase(),
-                      )}{" "}
-                      <LocationSubdivisionIcon
-                        type={selectedSectionEntrySwitchType!}
-                        bgOn={true}
-                      />
-                    </FunctionalButton>
-                    <FunctionalButton
-                      variant="destructive"
-                      size="icon"
-                      onClick={handleDeleteSection}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </FunctionalButton>
-                  </header>
-
-                  <div className="w-full space-y-4">
-                    <InputLabel
-                      htmlFor="edit-section-name"
-                      visibleLabel="Section Name"
-                      val={selectedSectionEntry.section.name}
-                      onChange={(newVal) => handleUpdateSection("name", newVal)}
-                      errors={sectionValidationErrors?.["name"]}
-                    />
-                    <div className="flex flex-col gap-2 w-full justify-center items-center">
-                      <div className="flex items-center gap-2">
-                        <InputLabel
-                          htmlFor="edit-section-color"
-                          visibleLabel="Color Identifier"
-                          val={selectedSectionEntry.section.color}
-                          onChange={(newVal) =>
-                            handleUpdateSection("color", newVal)
-                          }
-                          inputProps={{
-                            type: "color",
-                            className:
-                              "h-10 w-20 p-1 cursor-pointer block bg-background",
-                          }}
-                          errors={sectionValidationErrors?.["color"]}
-                        >
-                          {" "}
-                          <span className="text-sm font-mono text-muted-foreground">
-                            {selectedSectionEntry.section.color}
-                          </span>
-                        </InputLabel>
-                      </div>
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS.map(
-                          (color) => {
-                            const isSelected =
-                              selectedSectionEntry.section.color === color;
-
-                            return (
-                              <button
-                                key={color}
-                                type="button"
-                                aria-label={`Select color ${color}`}
-                                onClick={() =>
-                                  handleUpdateSection("color", color)
-                                }
-                                className={cn(
-                                  "h-6 w-6 rounded-full border border-black/10 shadow-sm transition-all hover:scale-110",
-                                  isSelected &&
-                                    "ring-2 ring-primary ring-offset-2 ring-offset-background",
-                                )}
-                                style={{ backgroundColor: color }}
-                              />
-                            );
-                          },
-                        )}
-                      </div>
-                      {selectedSectionEntry.type ===
-                        LocationSubdivisionSectionsType.STANDING && (
-                        <InputLabel
-                          htmlFor="edit-section-capacity"
-                          visibleLabel="Max Capacity"
-                          val={String(
-                            (
-                              selectedSectionEntry.section as ILocationStandingSectionDto
-                            ).maxCapacity,
-                          )}
-                          onChange={(newVal) => {
-                            const parsedNewVal =
-                              deserializeNumberStable(newVal);
-                            handleUpdateSection(
-                              "maxCapacity" as keyof ILocationStandingSectionDto,
-                              parsedNewVal === undefined
-                                ? newVal
-                                : parsedNewVal,
-                            );
-                          }}
-                          errors={sectionValidationErrors?.["maxCapacity"]}
-                        />
-                      )}
-                    </div>
                   </div>
-                </article>
+
+                  <header className="text-sm font-medium text-accent-foreground">
+                    {selectedSeatedSection && (
+                      <>Seated section: {selectedSeatedSection.name}</>
+                    )}
+                    {selectedStandingSection && (
+                      <>Standing section: {selectedStandingSection.name}</>
+                    )}
+                  </header>
+                </nav>
               </>
             )}
-          </nav>
-        )}
-      </CardContent>
-    </Card>
+            <LocationSubdivisionGridContainer
+              gridDefinitionDimensions={curGridDefinitionDimensions}
+              onGridCellClick={handleCellClick}
+              onGridCellHover={handleCellHover}
+            >
+              <motion.div
+                className={`absolute top-0 left-0 z-20`}
+                style={{
+                  backgroundImage: `radial-gradient(circle, #cbd5e1 1px, transparent 1px)`,
+                  backgroundSize: `${DEFAULT_CELL_SIZE}px ${DEFAULT_CELL_SIZE}px`,
+                }}
+                animate={{
+                  width: curGridDefinitionDimensions.x * DEFAULT_CELL_SIZE,
+                  height: curGridDefinitionDimensions.y * DEFAULT_CELL_SIZE,
+                }}
+              />
+              {content}
+              {selectedSectionEntry &&
+                (selectedSectionEntry.type ===
+                  LocationSubdivisionSectionsType.SEATED ||
+                  selectedSectionEntry.type ===
+                    LocationSubdivisionSectionsType.STANDING) &&
+                validPreviewCells?.map((cell) => (
+                  <LocationSubdivisionGridCell
+                    isPreviewCell={true}
+                    x={cell.x}
+                    y={cell.y}
+                    color={selectedSectionEntry.section.color}
+                    key={`${selectedSectionEntry.section.id}-preview-${cell.x}-${cell.y}`}
+                  />
+                ))}
+
+              <SubdivisionTooltip />
+            </LocationSubdivisionGridContainer>
+            {curCreatedSubdivisionIndex !== null &&
+              dynamicDrawingModeInstructions.length > 0 && (
+                <InstructionList
+                  instructions={dynamicDrawingModeInstructions}
+                />
+              )}
+          </article>
+          {canCreate && (
+            <nav className="location-subdivision-create-menu flex flex-col h-full justify-start items-center">
+              <FunctionalButton
+                variant={"default"}
+                onClick={() => {
+                  setCreatedSubdivisions((prev) => [
+                    ...prev,
+                    {
+                      name: determineNextCreatedSubdivisionName([
+                        ...prev.map((sub) => sub.name),
+                        ...curLocationSubdivisionsInfo.map((sub) => sub.name),
+                      ]),
+                      active: true,
+                      gridDefinition: DEFAULT_SUBDIVISION_GRID_DEFINITION,
+                      maxCapacity: 0,
+                      seatedSections: [],
+                      standingSections: [],
+                      id: generateNewNumberId(createdSubdivisions),
+                    },
+                  ]);
+                  setCurCreatedSubdivisionIndex(createdSubdivisions.length);
+                }}
+                className="mb-6"
+              >
+                Create a new subdivision
+              </FunctionalButton>
+              {curCreatedSubdivision && !selectedSectionEntry && (
+                <article className="location-subdivision-control-menu flex flex-col justify-center items-center gap-4">
+                  <InputLabel
+                    val={curCreatedSubdivision.name}
+                    htmlFor="new-subdivision-name"
+                    visibleLabel="Subdivision name"
+                    onChange={(newVal) => {
+                      setCreatedSubdivisions(
+                        produce((draft) => {
+                          const curSubdivision =
+                            draft[curCreatedSubdivisionIndex!];
+                          const sameNameCreatedSubdivision = draft.find(
+                            (sub) =>
+                              sub.name === newVal &&
+                              sub.id !== curSubdivision.id,
+                          );
+                          const sameNameExistingSubdivision =
+                            curLocationSubdivisionsInfo.find(
+                              (sub) => sub.name === newVal,
+                            );
+
+                          if (
+                            !sameNameCreatedSubdivision &&
+                            !sameNameExistingSubdivision
+                          ) {
+                            curSubdivision.name = newVal;
+                          }
+
+                          if (sameNameToastDelay.current) return;
+
+                          if (sameNameCreatedSubdivision) {
+                            toast.error(
+                              `Subdivision with name "${newVal}" already exists among created subdivisions. Please choose a different name.`,
+                              { duration: SAME_NAME_TOAST_DELAY },
+                            );
+                          }
+                          if (sameNameExistingSubdivision) {
+                            toast.error(
+                              `Subdivision with name "${newVal}" already exists among existing subdivisions. Please choose a different name.`,
+                              { duration: SAME_NAME_TOAST_DELAY },
+                            );
+                          }
+                          sameNameToastDelay.current = true;
+                          setTimeout(
+                            () => (sameNameToastDelay.current = false),
+                            SAME_NAME_TOAST_DELAY,
+                          );
+
+                          return draft;
+                        }),
+                      );
+                    }}
+                  />
+                  <GridDimensionsController
+                    curGridDefinition={curGridDefinitionDimensions}
+                    onChange={createdSubdivisionGridDefinitionChangeFn}
+                  />
+                  <div className="w-full h-px bg-border my-2" />
+                  <FunctionalButton
+                    variant="default"
+                    className="w-full"
+                    disabled={isCreatingSubdivision}
+                    onClick={handleSaveLocationSubdivision}
+                    showLoadingStatusInstead={isCreatingSubdivision}
+                  >
+                    <div className="flex justify-center items-center gap-2">
+                      <SaveIcon className="w-4 h-4 mr-2" />
+                      Save & publish subdivision
+                    </div>
+                  </FunctionalButton>
+                  {createSubdivisionErrorToShow !== null && (
+                    <ErrorAlert
+                      title="Error creating subdivision"
+                      description={createSubdivisionErrorToShow}
+                    />
+                  )}
+                </article>
+              )}
+              {curCreatedSubdivision && selectedSectionEntry && (
+                <>
+                  <article className="location-subdivision-section-edit-menu flex flex-col justify-start items-start gap-6 w-full p-4 border rounded-lg bg-card">
+                    <header className="flex justify-between items-center w-full gap-4">
+                      <h3 className="font-semibold text-primary capitalize">
+                        {selectedSectionEntry.type} section
+                      </h3>
+                      <FunctionalButton
+                        onClick={() => {
+                          setSelectedSectionEntry(null);
+                          handleChangeSectionType();
+                        }}
+                      >
+                        Change type to{" "}
+                        {selectedSectionEntrySwitchType?.replace(
+                          selectedSectionEntrySwitchType[0],
+                          selectedSectionEntrySwitchType[0].toUpperCase(),
+                        )}{" "}
+                        <LocationSubdivisionIcon
+                          type={selectedSectionEntrySwitchType!}
+                          bgOn={true}
+                        />
+                      </FunctionalButton>
+                      <FunctionalButton
+                        variant="destructive"
+                        size="icon"
+                        onClick={handleDeleteSection}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </FunctionalButton>
+                    </header>
+
+                    <div className="w-full space-y-4">
+                      <InputLabel
+                        htmlFor="edit-section-name"
+                        visibleLabel="Section Name"
+                        val={selectedSectionEntry.section.name}
+                        onChange={(newVal) =>
+                          handleUpdateSection(
+                            "name",
+                            newVal,
+                            selectedSectionEntry,
+                            curCreatedSubdivisionIndex,
+                          )
+                        }
+                        errors={sectionValidationErrors?.["name"]}
+                      />
+                      <div className="flex flex-col gap-2 w-full justify-center items-center">
+                        <div className="flex items-center gap-2">
+                          <InputLabel
+                            htmlFor="edit-section-color"
+                            visibleLabel="Color Identifier"
+                            val={selectedSectionEntry.section.color}
+                            onChange={(newVal) =>
+                              handleUpdateSection(
+                                "color",
+                                newVal,
+                                selectedSectionEntry,
+                                curCreatedSubdivisionIndex,
+                              )
+                            }
+                            inputProps={{
+                              type: "color",
+                              className:
+                                "h-10 w-20 p-1 cursor-pointer block bg-background",
+                            }}
+                            errors={sectionValidationErrors?.["color"]}
+                          >
+                            {" "}
+                            <span className="text-sm font-mono text-muted-foreground">
+                              {selectedSectionEntry.section.color}
+                            </span>
+                          </InputLabel>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS.map(
+                            (color) => {
+                              const isSelected =
+                                selectedSectionEntry.section.color === color;
+
+                              return (
+                                <button
+                                  key={color}
+                                  type="button"
+                                  aria-label={`Select color ${color}`}
+                                  onClick={() =>
+                                    handleUpdateSection(
+                                      "color",
+                                      color,
+                                      selectedSectionEntry,
+                                      curCreatedSubdivisionIndex,
+                                    )
+                                  }
+                                  className={cn(
+                                    "h-6 w-6 rounded-full border border-black/10 shadow-sm transition-all hover:scale-110",
+                                    isSelected &&
+                                      "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                                  )}
+                                  style={{ backgroundColor: color }}
+                                />
+                              );
+                            },
+                          )}
+                        </div>
+                        {selectedSectionEntry.type ===
+                          LocationSubdivisionSectionsType.STANDING && (
+                          <InputLabel
+                            htmlFor="edit-section-capacity"
+                            visibleLabel="Max Capacity"
+                            val={String(
+                              (
+                                selectedSectionEntry.section as ILocationStandingSectionDto
+                              ).maxCapacity,
+                            )}
+                            onChange={(newVal) => {
+                              const parsedNewVal =
+                                deserializeNumberStable(newVal);
+                              handleUpdateSection(
+                                "maxCapacity" as keyof ILocationStandingSectionDto,
+                                parsedNewVal === undefined
+                                  ? newVal
+                                  : parsedNewVal,
+                                selectedSectionEntry,
+                                curCreatedSubdivisionIndex,
+                              );
+                            }}
+                            errors={sectionValidationErrors?.["maxCapacity"]}
+                          />
+                        )}
+                        {showSeatsView &&
+                          // When showSeatsView is true, it means that the selected section is a seated section, thereofre it has grid definition
+                          // though just for the sake of Typescript I have to check for it here as well.
+                          selectedSeatedSection?.gridDefinition && (
+                            <GridDimensionsController
+                              curGridDefinition={
+                                selectedSeatedSection?.gridDefinition
+                              }
+                              onChange={
+                                createdSeatedSectionGridDefinitionChangeFn
+                              }
+                              customTitle="Seated section grid dimensions"
+                            />
+                          )}
+                      </div>
+                    </div>
+                  </article>
+                </>
+              )}
+            </nav>
+          )}
+        </CardContent>
+      </Card>
+      <LocationSubdivisionEditSeatDialog
+        handleSaveCustomSeatName={handleSaveCustomSeatNumber}
+        seatBeingEdited={seatBeingEdited}
+        setSeatBeingEdited={setSeatBeingEdited}
+        handleRemoveCustomSeatName={handleRemoveCustomSeatNumber}
+      />
+    </>
   );
 }
 
@@ -1068,7 +1028,7 @@ const LocationSubdivisionSelect = ({
     LocationSubdivisionSectionsInfoCtx,
   );
 
-  let selectValue = "";
+  let selectValue;
   if (curCreatedSubdivisionIndex !== null) {
     selectValue = `${PROPOSED_SUBDIVISION_ID_PREFIX}-${curCreatedSubdivisionIndex}`;
   } else {
@@ -1218,6 +1178,8 @@ export default function LocationSubdivision({
         subdivisionGridDefinitionDimensions={
           subdivisionGridDefinitionDimensions
         }
+        locationId={location.id}
+        onSuccessfullyCreated={(newIdx) => setSubdivisionIndex(newIdx)}
       />
       <LocationSubdivisionCreateDialog />
     </LocationSubdivisionSectionsInfoCtxProvider>

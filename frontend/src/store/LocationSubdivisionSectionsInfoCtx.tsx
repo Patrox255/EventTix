@@ -45,8 +45,12 @@ export interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {
     | ILocationStandingSectionDto
     | ILocationSeatedSectionWithSeatsDto;
 }
+export type ILocationSubdivisionSectionsInfoCtxSetSelectedSectionEntry =
+  React.Dispatch<
+    React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null>
+  >;
 
-interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo extends ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {
+export interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo extends ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {
   isEditable: boolean;
 }
 
@@ -58,9 +62,7 @@ export interface ILocationSubdivisionSectionsInfoCtx extends ILocationSubdivisio
   mousePos: { x: number; y: number } | null;
   setMousePos: (pos: { x: number; y: number } | null) => void;
   selectedSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null;
-  setSelectedSectionEntry: React.Dispatch<
-    React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntryWithCreateInfo | null>
-  >;
+  setSelectedSectionEntry: ILocationSubdivisionSectionsInfoCtxSetSelectedSectionEntry;
   activeSectionEntry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null;
   setActiveSectionEntry: React.Dispatch<
     React.SetStateAction<ILocationSubdivisionSectionsInfoCtxActiveSectionEntry | null>

@@ -15,6 +15,9 @@ export const LocationSeatSchema = z.object({
   seatNumber: z.string().regex(/^[A-Za-z]+[0-9]+$/),
   coordinateX: z.int().min(0),
   coordinateY: z.int().min(0),
+  // Usable only to determine if the seat has a custom name or not, therefore the automatic generation of the seat number
+  // can be performed.
+  hasCustomName: z.boolean().default(false).optional(),
 });
 
 export const LocationSectionBaseSchema = z.object({

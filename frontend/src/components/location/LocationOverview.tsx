@@ -16,6 +16,8 @@ import IconBase from "../IconBase";
 import LocationSubdivision from "./LocationSubdivision";
 import LocationSubdivisionCreateCtxProvider from "@/store/LocationSubdivisionCreateCtx";
 
+const LOCATION_DETAILS_STALE_TIME_IF_PROVIDED_BY_PROPS = 1000 * 30;
+
 export const LocationOverview = ({
   locationFromProps,
   locationId,
@@ -30,12 +32,15 @@ export const LocationOverview = ({
   } = useQuery<ILocationDto, tanstackBackendErrorType>({
     queryKey: getLocationByIdQueryKey(locationId || ""),
     queryFn: ({ signal }) => getLocationById(locationId || "", signal),
-    enabled: locationFromProps === undefined && locationId !== undefined,
+    enabled: locationId !== undefined,
     meta: {
       showToastError: true,
       defaultErrorMesssage: "Failed to load location details",
     },
     initialData: locationFromProps,
+    staleTime: locationFromProps
+      ? LOCATION_DETAILS_STALE_TIME_IF_PROVIDED_BY_PROPS
+      : 0,
   });
 
   const copyToClipboard = (text: string) => {

@@ -1,4 +1,4 @@
-import { getHoveredSeat } from "@/lib/seatUtils";
+import { getHoveredSeat } from "@/lib/locationSectionSubdivisionUtils";
 import type {
   ILocationSeatedSectionDto,
   ILocationSeatedSectionWithSeatsDto,
@@ -17,7 +17,7 @@ export default function SubdivisionTooltip() {
     selectedSectionEntry,
     curSeatedSectionSeatsData,
   } = useContext(LocationSubdivisionSectionsInfoCtx);
-  const { curCreatedSubdivisionIndex } = useContext(
+  const { curCreatedSubdivisionIndex, seatedSectionRenderMode } = useContext(
     LocationSubdivisionCreateCtx,
   );
   const isEditingSubdivision = curCreatedSubdivisionIndex !== null;
@@ -27,6 +27,7 @@ export default function SubdivisionTooltip() {
     highlightedGridCellEntry,
     curSeatedSectionSeatsData,
     isEditingSubdivision,
+    seatedSectionRenderMode,
     selectedSectionEntry,
   );
 

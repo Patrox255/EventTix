@@ -1,6 +1,6 @@
 import { getValidatedGridCellsAgainstGridDefinition } from "@/lib/utils";
 import { LocationSectionCellsDrawingMode } from "@/store/LocationSubdivisionCreateCtx";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export type GridCell = { x: number; y: number };
 
@@ -47,17 +47,45 @@ const getRadiusCells = (center: GridCell, edge: GridCell): GridCell[] => {
 };
 
 export const useGridSelection = (
-  onCommit: (cells: GridCell[], anchor: GridCell) => void,
+  onCommit: (
+    cells: GridCell[],
+    anchor: GridCell,
+    isContinuousDrag: boolean,
+  ) => void,
+  onEdit: (cell: GridCell) => void,
   curMode: LocationSectionCellsDrawingMode,
   gridDefinition: { x: number; y: number },
 ) => {
   const [anchor, setAnchor] = useState<GridCell | null>(null);
   const [hover, setHover] = useState<GridCell | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    const handleMouseUp = () => {
+      if (isDragging) {
+        setIsDragging(false);
+        setAnchor(null);
+      }
+    };
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isDragging]);
 
   const handleCellClick = (x: number, y: number) => {
     const clickedCell = { x, y };
     if (curMode === LocationSectionCellsDrawingMode.MANUAL) {
-      onCommit([clickedCell], clickedCell);
+      onCommit([clickedCell], clickedCell, false);
+      setIsDragging(true);
+      // Set the anchor to the clicked cell for continuous drag selection. In case of someone not dragging and for example then changing
+      // the drawing mode, we will still set the anchor to null in the mouseup event listener above, so that the next click will start
+      // a new selection.
+      setAnchor(clickedCell);
+      return;
+    }
+    if (curMode === LocationSectionCellsDrawingMode.EDIT) {
+      onEdit(clickedCell);
       return;
     }
     if (!anchor) {
@@ -71,16 +99,30 @@ export const useGridSelection = (
         cells,
         gridDefinition,
       );
-      onCommit(res, anchor);
+      onCommit(res, anchor, false);
       setAnchor(null);
       setHover(null);
     }
   };
-  const handleCellHover = (x: number, y: number) => {
+  const handleCellHover = (
+    x: number,
+    y: number,
+    isMouseDown: boolean = false,
+  ) => {
     const hoveredCell = { x, y };
+    if (
+      curMode === LocationSectionCellsDrawingMode.MANUAL &&
+      isMouseDown &&
+      anchor
+    ) {
+      onCommit([hoveredCell], anchor, true);
+    }
     setHover(hoveredCell);
   };
-  const cancelSelection = () => setAnchor(null);
+  const cancelSelection = () => {
+    setAnchor(null);
+    setIsDragging(false);
+  };
 
   const previewCells = useMemo(() => {
     if (!anchor || !hover) {

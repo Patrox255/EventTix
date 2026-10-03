@@ -7,7 +7,6 @@ import {
   type deserializeType,
   type serializeType,
 } from "@/hooks/useManageDebouncedAndSavedVal";
-import type { createdSubdivisions } from "@/store/LocationSubdivisionCreateCtx";
 import type { ILocationUnknownSection } from "./zodValidationSchemas";
 import type { LocationSubdivisionSectionsType } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import type z from "zod";
@@ -55,6 +54,16 @@ export const stringValFromInputLabelToNumber = (val: string) => {
   return num;
 };
 
+export const getValidNumberFromStrOrNull: (val: string) => number | null = (
+  val,
+) => {
+  const num = Number(val);
+  if (isNaN(num) || !isFinite(num)) {
+    return null;
+  }
+  return num;
+};
+
 export const serializePageNumberStable: serializeType<number> = (
   val?: number,
 ) => {
@@ -92,10 +101,9 @@ export const determineNextName = (curNames: string[], baseName: string) => {
 };
 
 export const determineNextCreatedSubdivisionName = (
-  curSubdivisions: createdSubdivisions,
+  subdivisionNames: string[],
 ) => {
-  const curNames = curSubdivisions.map((sub) => sub.name);
-  return determineNextName(curNames, "New Subdivision");
+  return determineNextName(subdivisionNames, "New Subdivision");
 };
 
 export const determineNextSectionName = (

@@ -7,7 +7,10 @@ import type {
   ILocationSeatedSectionWithSeatsDto,
   ILocationSectionSubdivisionDto,
 } from "./zodValidationSchemas";
-import type { LoginUserRequest } from "@/generated/api/types";
+import type {
+  CreateLocationSectionSubdivisionRequest,
+  LoginUserRequest,
+} from "@/generated/api/types";
 
 const generateErrorToastWhenQueryError = (
   error: ApiErrorData,
@@ -159,4 +162,10 @@ export const getSeatedSectionSeatsDataById = async (
     { signal },
   );
   return data?.data;
+};
+
+export const createLocationSectionSubdivision = async (
+  reqData: CreateLocationSectionSubdivisionRequest,
+) => {
+  await api.post(`/location-section-subdivisions`, reqData);
 };

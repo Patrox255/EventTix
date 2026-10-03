@@ -4,6 +4,7 @@ import com.eventtix.location.GeometryService;
 import com.eventtix.location.LocationRepository;
 import com.eventtix.location.dtos.CreateLocationRequest;
 import com.eventtix.location.entities.Location;
+import com.eventtix.location.entities.LocationManager;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionRepository;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionService;
 import com.eventtix.locationSectionSubdivision.dtos.*;
@@ -114,6 +115,11 @@ public class DbSeeder implements CommandLineRunner {
         location.setAddress("ul. Katowicka 10");
         location.setPostalCode("41-500");
         location.setLocation(geometryService.createPoint(18.975, 50.296));
+        LocationManager locationManager = LocationManager.builder()
+                .location(location)
+                .user(userRepository.findById(creatorsIds.getFirst()).orElseThrow())
+                .build();
+        location.addLocationManager(locationManager);
         location = locationRepository.save(location);
 
         CreateLocationSectionSubdivisionRequest concertLayoutReq = new CreateLocationSectionSubdivisionRequest();

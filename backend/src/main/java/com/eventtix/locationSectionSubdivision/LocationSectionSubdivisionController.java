@@ -12,12 +12,14 @@ import com.eventtix.locationSectionSubdivision.mappers.SeatedSectionMapper;
 import com.eventtix.user.auth.AuthService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
+@Slf4j
 @RequestMapping("/location-section-subdivisions")
 @AllArgsConstructor
 public class LocationSectionSubdivisionController {
@@ -33,6 +35,7 @@ public class LocationSectionSubdivisionController {
             ) {
         var curUserId = authService.getAuthUserDetails().getId();
         locationSectionSubdivisionService.isUserAllowedToManageLocationSectionSubdivision(request.getLocationId(), curUserId);
+        log.info("Creating location section subdivision with request: {}", request);
         var res = locationSectionSubdivisionService.createLocationSectionSubdivision(request, curUserId);
         var uri = uriComponentsBuilder.path("/location-section-subdivisions/{id}").buildAndExpand(res.getId()).toUri();
         return ResponseEntity.created(uri).build();

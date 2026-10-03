@@ -59,6 +59,7 @@ public class LocationSectionSubdivisionService {
         var locationSectionSubdivision = locationSectionSubdivisionMapper.toEntity(request);
         locationSectionSubdivision.setLocation(location);
         locationSectionSubdivision.setCreator(creator);
+        location.addLocationSectionSubdivision(locationSectionSubdivision);
 
         request.getSeatedSectionRequests().forEach(seatedSectionRequest -> {
             createSeatedSection(seatedSectionRequest, locationSectionSubdivision, false);

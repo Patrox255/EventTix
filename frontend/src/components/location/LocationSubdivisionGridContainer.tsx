@@ -12,6 +12,7 @@ import {
 import { LocationSubdivisionSectionsInfoCtx } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import { motion } from "motion/react";
 import { useContext } from "react";
+import { DEFAULT_CELL_SIZE } from "./LocationSubdivisionGridCell";
 
 export default function LocationSubdivisionGridContainer({
   children,
@@ -22,7 +23,7 @@ export default function LocationSubdivisionGridContainer({
   children: React.ReactNode;
   gridDefinitionDimensions: ILocationGridDefinition;
   onGridCellClick?: (x: number, y: number) => void;
-  onGridCellHover?: (x: number, y: number) => void;
+  onGridCellHover?: (x: number, y: number, isMouseDown: boolean) => void;
 }) {
   const {
     setActiveSectionEntry,
@@ -48,8 +49,8 @@ export default function LocationSubdivisionGridContainer({
     <motion.div
       className={`subdivision-grid-container relative`}
       animate={{
-        width: gridDefinitionDimensions.x * 24,
-        height: gridDefinitionDimensions.y * 24,
+        width: gridDefinitionDimensions.x * DEFAULT_CELL_SIZE,
+        height: gridDefinitionDimensions.y * DEFAULT_CELL_SIZE,
       }}
       onMouseMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -57,8 +58,8 @@ export default function LocationSubdivisionGridContainer({
           x: e.clientX,
           y: e.clientY,
         });
-        const x = Math.floor((e.clientX - rect.left) / 24);
-        const y = Math.floor((e.clientY - rect.top) / 24);
+        const x = Math.floor((e.clientX - rect.left) / DEFAULT_CELL_SIZE);
+        const y = Math.floor((e.clientY - rect.top) / DEFAULT_CELL_SIZE);
         if (
           getValidatedGridCellsAgainstGridDefinition(
             [{ x, y }],
@@ -67,7 +68,7 @@ export default function LocationSubdivisionGridContainer({
         )
           return;
         setHighlightedGridCellEntry({ x, y });
-        onGridCellHover?.(x, y);
+        onGridCellHover?.(x, y, e.buttons === 1);
 
         if (selectedSectionEntry) return;
 
@@ -87,7 +88,9 @@ export default function LocationSubdivisionGridContainer({
           setActiveSectionEntry(null);
         }
       }}
-      onClick={() => {
+      // This logic has to be in onMouseDown as the order matters here because of the dragging logic in the useGridSelection hook,
+      // where the dragging information is cleared on mouse up.
+      onMouseDown={() => {
         if (selectedSectionEntry?.isEditable && highlightedGridCellEntry) {
           onGridCellClick?.(
             highlightedGridCellEntry.x,
@@ -95,6 +98,13 @@ export default function LocationSubdivisionGridContainer({
           );
           return;
         }
+      }}
+      onClick={() => {
+        // Because of the click logic above here we only want to handle the selecting of a section case or creating a new one.
+        if (selectedSectionEntry?.isEditable && highlightedGridCellEntry) {
+          return;
+        }
+
         if (isEditingSubdivision && !activeSectionEntry?.section) {
           setDialogInformation({
             mode: "create-new-section-type",
@@ -102,11 +112,7 @@ export default function LocationSubdivisionGridContainer({
           return;
         }
 
-        if (
-          !activeSectionEntry?.section ||
-          (activeSectionEntry.type === "standing" && !isEditingSubdivision)
-        )
-          return;
+        if (!activeSectionEntry?.section || !isEditingSubdivision) return;
         const relatedSection =
           activeSectionEntry.section as ILocationUnknownSection;
         setSelectedSectionEntry({
