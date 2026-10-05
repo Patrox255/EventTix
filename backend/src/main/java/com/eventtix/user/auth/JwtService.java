@@ -7,6 +7,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+
 @Service
 public class JwtService {
     private final RefreshTokenRepository refreshTokenRepository;
@@ -54,7 +56,7 @@ public class JwtService {
 
     public JwtRefreshTokenValidationData parseAndValidateRefreshToken(String refreshTokenStr) {
         var refreshToken = new JwtToken(refreshTokenStr, secretKey);
-        if (!refreshToken.isValidAndNotExpired() || !refreshTokenRepository.existsValidRefreshToken(refreshTokenStr)) {
+        if (!refreshToken.isValidAndNotExpired() || !refreshTokenRepository.existsValidRefreshToken(refreshTokenStr, Instant.now())) {
             return new JwtRefreshTokenValidationData(refreshToken, false);
         }
 
@@ -62,7 +64,7 @@ public class JwtService {
     }
 
     public RefreshToken tryGetValidRefreshTokenEntity(String refreshTokenStr) {
-        return refreshTokenRepository.getValidRefreshTokenByString(refreshTokenStr).orElse(null);
+        return refreshTokenRepository.getValidRefreshTokenByString(refreshTokenStr, Instant.now()).orElse(null);
     }
 
     @Transactional

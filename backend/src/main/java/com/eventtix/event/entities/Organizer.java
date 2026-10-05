@@ -24,8 +24,18 @@ public class Organizer {
     @Column(name = "summary")
     private String summary;
 
-    @OneToMany(mappedBy = "organizer")
+    @OneToMany(mappedBy = "organizer", cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
     private Set<EventInformation> eventInformations = new LinkedHashSet<>();
 
+    @OneToMany(mappedBy="organizer", cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
+    private Set<OrganizerMember> organizerMembers = new LinkedHashSet<>();
 
+    public void addMember(OrganizerMember organizerMember) {
+        organizerMembers.add(organizerMember);
+        organizerMember.setOrganizer(this);
+    }
+    public void removeMember(OrganizerMember organizerMember) {
+        organizerMembers.remove(organizerMember);
+        organizerMember.setOrganizer(null);
+    }
 }

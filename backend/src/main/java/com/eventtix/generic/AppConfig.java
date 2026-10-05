@@ -24,11 +24,4 @@ public class AppConfig {
     public GeometryService geometryService() {
         return new GeometryService(new GeometryFactory(new PrecisionModel(), Integer.parseInt(srid)));
     }
-
-    @Bean
-    // Had to handle it such way because I need to inject geometryService inside for creating a specification related to measuring the distance
-    // between given location and locations from the database
-    public LocationSpec locationSpec() {
-        return new LocationSpec(geometryService());
-    }
 }

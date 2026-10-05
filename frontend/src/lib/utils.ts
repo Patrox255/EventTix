@@ -49,16 +49,11 @@ export const getUserLocationPromise = () =>
 export const numberValToInputLabelString = (val: number) =>
   isNaN(val) ? "" : String(val.toFixed(MAX_DISPLAYED_FLOATING_POINT_PRECISION));
 
-export const stringValFromInputLabelToNumber = (val: string) => {
-  const num = Number(val);
-  return num;
-};
-
 export const getValidNumberFromStrOrNull: (val: string) => number | null = (
   val,
 ) => {
   const num = Number(val);
-  if (isNaN(num) || !isFinite(num)) {
+  if (isNaN(num) || !isFinite(num) || val === "") {
     return null;
   }
   return num;
@@ -163,4 +158,20 @@ export const getValidatedGridCellsAgainstGridDefinition = (
       cell.x < gridDefinition.x &&
       cell.y < gridDefinition.y,
   );
+};
+
+export const formatDateTime = (dateStr?: string) => {
+  if (!dateStr) return "TBD";
+  const date = new Date(dateStr);
+  return {
+    date: date.toLocaleDateString(navigator.language, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    time: date.toLocaleTimeString(navigator.language, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 };

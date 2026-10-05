@@ -1,7 +1,7 @@
 import { LocateIcon } from "lucide-react";
-import FunctionalButton from "../FunctionalButton";
+import FunctionalButton from "../generic/FunctionalButton";
 import { useState } from "react";
-import ErrorAlert from "../ErrorAlert";
+import ErrorAlert from "../generic/ErrorAlert";
 import { toast } from "sonner";
 import { getUserLocationPromise } from "@/lib/utils";
 

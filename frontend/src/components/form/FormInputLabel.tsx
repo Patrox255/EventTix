@@ -3,7 +3,7 @@ import FormWithErrorHandlingInputWrapperCtxProvider, {
   useFormWithErrorHandlingInputWrapperCtx,
 } from "@/store/FormWithErrorHandlingInputWrapperCtx";
 import { useFormWithErrorHandlingCtx } from "@/store/FormWithErrorHandlingCtx";
-import InputLabel from "../InputLabel";
+import InputLabel from "../generic/InputLabel";
 
 type props = {
   fieldName: string;

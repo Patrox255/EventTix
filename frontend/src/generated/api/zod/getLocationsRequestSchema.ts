@@ -4,11 +4,11 @@
 */
 
 import * as z from 'zod'
+import { coordinatesDtoSchema } from './coordinatesDtoSchema'
 
 export const getLocationsRequestSchema = z.object({
   city: z.string().optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
+  coordinates: coordinatesDtoSchema.optional(),
   radiusInKm: z.number().optional(),
   minCapacity: z.int32().optional(),
 })

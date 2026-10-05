@@ -11,6 +11,7 @@ public class LocationSectionSubdivisionHttpSecurity implements HttpSecurityCusto
     @Override
     public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
         registry
-                .requestMatchers(HttpMethod.GET, "/location-section-subdivisions/**").authenticated();
+                .requestMatchers(HttpMethod.GET, "/location-section-subdivisions/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/location-section-subdivisions").authenticated();
     }
 }

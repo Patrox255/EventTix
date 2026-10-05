@@ -12,7 +12,7 @@ import {
   SubdivisionCreateDialogMode,
   type ILocationSubdivisionCreateCtxDialogInformation,
 } from "@/store/LocationSubdivisionCreateCtx";
-import FunctionalButton from "../FunctionalButton";
+import FunctionalButton from "../generic/FunctionalButton";
 import { produce } from "immer";
 import {
   LocationSubdivisionSectionsInfoCtx,

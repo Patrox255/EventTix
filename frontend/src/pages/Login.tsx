@@ -16,7 +16,7 @@ import FormInputLabel from "@/components/form/FormInputLabel";
 import type { FormWithErrorHandlingDefaultValues } from "@/store/FormWithErrorHandlingCtx";
 import { toast } from "sonner";
 import { extractErrorData } from "@/lib/utils";
-import FunctionalButton from "@/components/FunctionalButton";
+import FunctionalButton from "@/components/generic/FunctionalButton";
 
 const defaultLoginValues: FormWithErrorHandlingDefaultValues = {
   username: "testos",

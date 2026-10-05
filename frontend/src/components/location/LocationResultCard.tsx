@@ -1,7 +1,7 @@
 import { MapIcon, MapPin, Navigation, Users } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import type { ISearchResultsLocationDto } from "@/lib/http";
-import IconBase from "../IconBase";
+import IconBase from "../generic/IconBase";
 
 export const LocationResultCard = ({
   location,

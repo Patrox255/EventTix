@@ -1,10 +1,13 @@
 package com.eventtix.user;
 
-public class UserNotFoundException extends RuntimeException {
+import com.eventtix.generic.exceptions.FriendlyException;
+import org.springframework.http.HttpStatus;
+
+public class UserNotFoundException extends FriendlyException {
     public UserNotFoundException(String message) {
-        super(message);
+        super(message, HttpStatus.NOT_FOUND);
     }
     public UserNotFoundException() {
-        super("User not found");
+        super("User not found", HttpStatus.NOT_FOUND);
     }
 }

@@ -49,6 +49,7 @@ public class Location {
     private Set<LocationManager> locationManagers = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "location", cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
+    @OrderBy("id asc")
     @ToString.Exclude
     private Set<LocationSectionSubdivision> locationSectionSubdivisions = new LinkedHashSet<>();
 

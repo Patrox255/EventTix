@@ -1,7 +1,7 @@
 import { api } from "@/lib/axios";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { extractErrorData } from "./utils";
+import { extractErrorData, getValidNumberFromStrOrNull } from "./utils";
 import type { AxiosError } from "axios";
 import type {
   ILocationSeatedSectionWithSeatsDto,
@@ -11,6 +11,7 @@ import type {
   CreateLocationSectionSubdivisionRequest,
   LoginUserRequest,
 } from "@/generated/api/types";
+import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
 
 const generateErrorToastWhenQueryError = (
   error: ApiErrorData,
@@ -61,16 +62,43 @@ export const logout = async () => {
 
 export type searchFilterSerializedType = string;
 
-export interface IPageableResourceSearchFiltersSeriazliedBase {
+export interface IPageableResourceSearchFiltersSerializedBase {
   page: searchFilterSerializedType;
   size: searchFilterSerializedType;
 }
+interface ISearchParamsCoordinatesPart {
+  "coordinates.latitude": searchFilterSerializedType;
+  "coordinates.longitude": searchFilterSerializedType;
+}
+export const COORDINATES_SEARCH_PARAMS_KEYS = {
+  LATITUDE: "coordinates.latitude",
+  LONGITUDE: "coordinates.longitude",
+} as const;
+
+export const getCoordinatesObj = (
+  latitudeSerialized: string,
+  longitudeSerialized: string,
+): ISearchParamsCoordinatesPart => {
+  const parsedLatitude = getValidNumberFromStrOrNull(latitudeSerialized);
+  const parsedLongitude = getValidNumberFromStrOrNull(longitudeSerialized);
+  if (parsedLatitude === null || parsedLongitude === null) {
+    return {
+      "coordinates.latitude": "",
+      "coordinates.longitude": "",
+    };
+  }
+  return {
+    "coordinates.latitude": serializeNumberStable(parsedLatitude),
+    "coordinates.longitude": serializeNumberStable(parsedLongitude),
+  };
+};
 
 export interface ILocationSearchFiltersSerialized
-  extends Record<string, string>, IPageableResourceSearchFiltersSeriazliedBase {
+  extends
+    Record<string, string>,
+    IPageableResourceSearchFiltersSerializedBase,
+    ISearchParamsCoordinatesPart {
   city: searchFilterSerializedType;
-  latitude: searchFilterSerializedType;
-  longitude: searchFilterSerializedType;
   radiusInKm: searchFilterSerializedType;
   minCapacity: searchFilterSerializedType;
 }
@@ -168,4 +196,28 @@ export const createLocationSectionSubdivision = async (
   reqData: CreateLocationSectionSubdivisionRequest,
 ) => {
   await api.post(`/location-section-subdivisions`, reqData);
+};
+
+export interface IEventSearchFiltersSerialized
+  extends
+    Record<string, string>,
+    IPageableResourceSearchFiltersSerializedBase,
+    ISearchParamsCoordinatesPart {
+  city: searchFilterSerializedType;
+  title: searchFilterSerializedType;
+  locationName: searchFilterSerializedType;
+  organizer: searchFilterSerializedType;
+  startDatetimeFrom: searchFilterSerializedType;
+  startDatetimeTo: searchFilterSerializedType;
+  radiusInKm: searchFilterSerializedType;
+  minCapacity: searchFilterSerializedType;
+  minLeftTickets: searchFilterSerializedType;
+}
+
+export const getEvents = async (
+  data: IEventSearchFiltersSerialized,
+  signal: AbortSignal,
+) => {
+  const params = createSearchParams(data);
+  return api.get("/events", { params, signal });
 };

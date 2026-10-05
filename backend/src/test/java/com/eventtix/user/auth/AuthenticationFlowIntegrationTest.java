@@ -1,5 +1,6 @@
 package com.eventtix.user.auth;
 
+import com.eventtix.IntegrationTest;
 import com.eventtix.user.RoleRepository;
 import com.eventtix.user.UserRepository;
 import com.eventtix.user.dtos.LoginUserRequest;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,19 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {
-        "spring.jwt.accessToken.expiration=1",
-        "spring.jwt.refreshToken.expiration=3600",
-        "spring.jwt.secret=t/Z1oMndDIfUAsXUlVfFzMqDxrePLGlblCorVqc8H9E=",
-        "spring.jwt.refreshToken.cookie=refresh_token",
-        // Absolutely necessary when mocking db as it is not mandatory to recreate the whole database and only its bare
-        // form defined by entities even though I utilize the database-first approach.
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
-@AutoConfigureMockMvc
-@AutoConfigureTestDatabase
-@ActiveProfiles("test")
+@IntegrationTest
 public class AuthenticationFlowIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
@@ -58,22 +48,21 @@ public class AuthenticationFlowIntegrationTest {
     private static final String TEST_USER_PASSWORD = "Password123!";
     private static final String TEST_USER_NAME = "testuser";
     private static final String TEST_USER_AGENT = "MockMvc-Test-Agent";
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
-        refreshTokenRepository.deleteAll();
-        userRepository.deleteAll();
-        roleRepository.deleteAll();
-
-        Role role = new Role();
-        role.setName(RoleEnum.USER);
-        roleRepository.save(role);
+        var userRole = roleRepository.findByName(RoleEnum.USER);
+        if (userRole.isEmpty()) {
+            throw new RuntimeException("Role USER not found in the database. Please ensure that roles are initialized correctly according to the migrations.");
+        }
 
         User user = new User();
         user.setEmail(TEST_USER_EMAIL);
         user.setPassword(passwordEncoder.encode(TEST_USER_PASSWORD));
         user.setUsername(TEST_USER_NAME);
-        user.setRole(role);
+        user.setRole(userRole.get());
         userRepository.save(user);
     }
 
@@ -119,6 +108,8 @@ public class AuthenticationFlowIntegrationTest {
         performGetMe(accessToken)
                 .andExpect(status().isUnauthorized());
 
+        var row = jdbcTemplate.queryForMap("select refresh_tokens.expiry_date, localtimestamp as now from refresh_tokens");
+        System.out.println(row);
         MvcResult refreshResult = performGetAccessTokenBasedOnRefreshToken(refreshTokenCookie)
                 .andExpect(status().isOk())
                 .andReturn();

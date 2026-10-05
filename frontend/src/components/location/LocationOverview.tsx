@@ -5,14 +5,14 @@ import {
   type tanstackBackendErrorType,
 } from "@/lib/http";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import FunctionalButton from "../FunctionalButton";
+import FunctionalButton from "../generic/FunctionalButton";
 import { Badge, Copy, Globe, MapIcon, MapPin, Navigation } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getLocationByIdQueryKey } from "@/lib/queryKeys";
 import { Skeleton } from "../ui/skeleton";
-import ErrorAlert from "../ErrorAlert";
+import ErrorAlert from "../generic/ErrorAlert";
 import { extractErrorData, numberValToInputLabelString } from "@/lib/utils";
-import IconBase from "../IconBase";
+import IconBase from "../generic/IconBase";
 import LocationSubdivision from "./LocationSubdivision";
 import LocationSubdivisionCreateCtxProvider from "@/store/LocationSubdivisionCreateCtx";
 

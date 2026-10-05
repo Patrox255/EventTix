@@ -37,6 +37,10 @@ public class Ticket {
     @JoinColumn(name = "event_id")
     private Event event;
 
+    // PAID, NOT_PAID - means the ticket is reserved but not paid yet,
+    // CANCELLED, REFUNDED - means the ticket is no longer valid for entry
+    // TODO: Managing the duration of the ticket reservation and automatically changing the status to CANCELLED if not
+    //  paid within a certain time frame
     @ColumnDefault("'NOT_PAID'")
     @Column(name = "status")
     private String status;

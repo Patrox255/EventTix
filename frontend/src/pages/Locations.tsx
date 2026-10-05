@@ -1,8 +1,7 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import {
   Search,
   Users,
-  Navigation,
   MapIcon,
   ArchiveRestoreIcon,
   SearchX,
@@ -15,15 +14,14 @@ import {
   type ILocationSearchFiltersSerialized,
   type IGetLocationsResponse,
   type tanstackBackendErrorType,
+  getCoordinatesObj,
+  COORDINATES_SEARCH_PARAMS_KEYS,
 } from "@/lib/http";
-import FunctionalButton from "@/components/FunctionalButton";
+import FunctionalButton from "@/components/generic/FunctionalButton";
 import {
-  cn,
   deserializePageNumberStable,
   extractErrorData,
-  numberValToInputLabelString,
   serializePageNumberStable,
-  stringValFromInputLabelToNumber,
 } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -33,9 +31,8 @@ import {
 } from "@/hooks/useManageDebouncedAndSavedVal";
 import { type AxiosResponse } from "axios";
 import { LocationResultCard } from "@/components/location/LocationResultCard";
-import ErrorAlert from "@/components/ErrorAlert";
-import Loader from "@/components/Loader";
-import FieldValidationErrorAlert from "@/components/FieldValidationErrorAlert";
+import ErrorAlert from "@/components/generic/ErrorAlert";
+import Loader from "@/components/generic/Loader";
 import {
   Sheet,
   SheetContent,
@@ -44,46 +41,20 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import GetMyLocation from "@/components/location/GetMyLocation";
-import InputLabel from "@/components/InputLabel";
+import InputLabel from "@/components/generic/InputLabel";
 import LocationSearchMapComponent from "@/components/location/LocationSearchMapComponent";
 import { getLocationsQueryKey } from "@/lib/queryKeys";
 import { Link } from "react-router";
 import SearchResultsPagesWithPageSizeSelect from "@/components/search-results/SearchResultsPagesWithPageSizeSelect";
-
-const SearchResultsFilterContainer = ({
-  children,
-  className,
-  errors,
-  entryName,
-}: {
-  children: ReactNode;
-  className?: string;
-  errors?: Record<string, string[]>;
-  entryName?: string;
-}) => {
-  const relatedErrors = (errors && entryName && errors[entryName]) || undefined;
-  return (
-    <section
-      className={cn(
-        "grow flex justify-center items-center flex-col gap-4",
-        className,
-      )}
-    >
-      {children}
-      {relatedErrors && (
-        <FieldValidationErrorAlert
-          fieldVisibleName={entryName || "Unknown field"}
-          errors={relatedErrors}
-        />
-      )}
-    </section>
-  );
-};
+import SearchResultsFilterContainer from "@/components/search-results/SearchResultsFilterContainer";
+import RadiusInKmFilterComponent from "@/components/map/RadiusInKmFilterComponent";
 
 interface ILocationsSearchFilters {
   city: string;
-  latitude: number;
-  longitude: number;
+  // latitude and longitude are provided as strings in order for smoother typing experience as they are the only numeric values
+  // with input fields.
+  latitude: string;
+  longitude: string;
   radiusInKm: number;
   minCapacity: number;
 }
@@ -94,49 +65,11 @@ const defaultFilters: ILocationsSearchFilters = {
   city: "",
   radiusInKm: 100,
   minCapacity: 10,
-  latitude: NaN,
-  longitude: NaN,
+  latitude: "",
+  longitude: "",
 };
 
 const LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX = "locations-search-";
-
-const RadiusInKmFilterComponent = ({
-  radiusInKm,
-  setRadiusInKm,
-  className,
-}: {
-  radiusInKm: number;
-  setRadiusInKm: (val: number) => void;
-  className?: string;
-}) => (
-  <SearchResultsFilterContainer className={className}>
-    <div className="flex justify-between gap-4 items-center">
-      <Label className="flex items-center gap-4">
-        <Navigation className="w-4 h-4" /> Radius (km)
-      </Label>
-      <span className="text-sm font-medium">
-        {isNaN(radiusInKm) ? "Disabled" : `${radiusInKm} km`}
-      </span>
-      <FunctionalButton
-        variant="ghost"
-        onClick={() =>
-          isNaN(radiusInKm)
-            ? setRadiusInKm(defaultFilters.radiusInKm)
-            : setRadiusInKm(NaN)
-        }
-      >
-        {isNaN(radiusInKm) ? "Enable" : "Disable"}
-      </FunctionalButton>
-    </div>
-    <Slider
-      value={[radiusInKm || 10]}
-      min={10}
-      max={10000}
-      step={10}
-      onValueChange={([val]) => setRadiusInKm(val)}
-    />
-  </SearchResultsFilterContainer>
-);
 
 export default function Locations() {
   const {
@@ -181,13 +114,11 @@ export default function Locations() {
     getSerializedDebouncedValStable: getLatitudeSerializedStable,
     setValInstantlyStable: setLatitudeInstantlyStable,
     setVal: setLatitude,
-  } = useStateWithDebouncedAndSavedVal(NaN, {
+  } = useStateWithDebouncedAndSavedVal(defaultFilters.latitude, {
     entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}latitude`,
     defaultValIfNotSavedAtAll: defaultFilters.latitude,
     saveValInLocalStorage: true,
     saveValInSearchParams: true,
-    serializeStable: serializeNumberStable,
-    deserializeStable: deserializeNumberStable,
   });
 
   const {
@@ -195,13 +126,11 @@ export default function Locations() {
     getSerializedDebouncedValStable: getLongitudeSerializedStable,
     setValInstantlyStable: setLongitudeInstantlyStable,
     setVal: setLongitude,
-  } = useStateWithDebouncedAndSavedVal(NaN, {
+  } = useStateWithDebouncedAndSavedVal(defaultFilters.longitude, {
     entryName: `${LOCATIONS_SEARCH_RESULTS_ENTRY_PREFIX}longitude`,
     defaultValIfNotSavedAtAll: defaultFilters.longitude,
     saveValInLocalStorage: true,
     saveValInSearchParams: true,
-    serializeStable: serializeNumberStable,
-    deserializeStable: deserializeNumberStable,
   });
   const {
     debouncedVal: page,
@@ -241,8 +170,10 @@ export default function Locations() {
   const filtersSerialized = useMemo<ILocationSearchFiltersSerialized>(
     () => ({
       city: getCitySerializedStable(),
-      latitude: getLatitudeSerializedStable(),
-      longitude: getLongitudeSerializedStable(),
+      ...getCoordinatesObj(
+        getLatitudeSerializedStable(),
+        getLongitudeSerializedStable(),
+      ),
       radiusInKm: getRadiusInKmSerializedStable(),
       minCapacity: getMinCapacitySerializedStable(),
       page: getPageSerializedStable(),
@@ -330,6 +261,7 @@ export default function Locations() {
             <RadiusInKmFilterComponent
               radiusInKm={radiusInKm}
               setRadiusInKm={setRadiusInKm}
+              defaultRadiusInKm={defaultFilters.radiusInKm}
             />
 
             <SearchResultsFilterContainer>
@@ -340,27 +272,38 @@ export default function Locations() {
             <SearchResultsFilterContainer>
               <GetMyLocation
                 onCoordinatesRetrieved={(coords) => {
-                  setLatitudeInstantlyStable(coords.latitude);
-                  setLongitudeInstantlyStable(coords.longitude);
+                  setLatitudeInstantlyStable(
+                    serializeNumberStable(coords.latitude),
+                  );
+                  setLongitudeInstantlyStable(
+                    serializeNumberStable(coords.longitude),
+                  );
                 }}
               />
               <article className="flex flex-row justify-center items-center gap-4">
-                <InputLabel
-                  htmlFor="search-location-latitude"
-                  visibleLabel="Latitude"
-                  val={numberValToInputLabelString(latitude)}
-                  onChange={(newVal) => {
-                    setLatitude(stringValFromInputLabelToNumber(newVal));
-                  }}
-                />
-                <InputLabel
-                  htmlFor="search-location-longitude"
-                  visibleLabel="Longitude"
-                  val={numberValToInputLabelString(longitude)}
-                  onChange={(newVal) => {
-                    setLongitude(stringValFromInputLabelToNumber(newVal));
-                  }}
-                />
+                <SearchResultsFilterContainer
+                  entryName={COORDINATES_SEARCH_PARAMS_KEYS.LATITUDE}
+                  errors={errorData?.errors}
+                  customAlertFieldVisibleName="Latitude"
+                >
+                  <InputLabel
+                    htmlFor="search-location-latitude"
+                    visibleLabel="Latitude"
+                    val={latitude}
+                    onChange={setLatitude}
+                  />
+                </SearchResultsFilterContainer>
+                <SearchResultsFilterContainer
+                  entryName={COORDINATES_SEARCH_PARAMS_KEYS.LONGITUDE}
+                  errors={errorData?.errors}
+                >
+                  <InputLabel
+                    htmlFor="search-location-longitude"
+                    visibleLabel="Longitude"
+                    val={longitude}
+                    onChange={setLongitude}
+                  />
+                </SearchResultsFilterContainer>
               </article>
             </SearchResultsFilterContainer>
             <Sheet>
@@ -378,6 +321,7 @@ export default function Locations() {
                     radiusInKm={radiusInKm}
                     setRadiusInKm={setRadiusInKm}
                     className="w-full"
+                    defaultRadiusInKm={defaultFilters.radiusInKm}
                   />
                   {isLoading && <Loader />}
                 </SheetHeader>
@@ -385,12 +329,16 @@ export default function Locations() {
                 <div className="h-full w-full bg-slate-100">
                   <LocationSearchMapComponent
                     locations={locations}
-                    latitude={latitude}
-                    longitude={longitude}
+                    latitude={deserializeNumberStable(latitude) ?? NaN}
+                    longitude={deserializeNumberStable(longitude) ?? NaN}
                     radiusInKm={radiusInKm}
                     isLoading={isLoading}
-                    setLatitude={setLatitude}
-                    setLongitude={setLongitude}
+                    setLatitude={(val) =>
+                      setLatitude(serializeNumberStable(val))
+                    }
+                    setLongitude={(val) =>
+                      setLongitude(serializeNumberStable(val))
+                    }
                   />
                 </div>
               </SheetContent>

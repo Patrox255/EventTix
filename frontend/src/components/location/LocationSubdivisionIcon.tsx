@@ -1,5 +1,5 @@
 import { LocationSubdivisionSectionsType } from "@/store/LocationSubdivisionSectionsInfoCtx";
-import IconBase from "../IconBase";
+import IconBase from "../generic/IconBase";
 import { Armchair, PersonStanding } from "lucide-react";
 
 export default function LocationSubdivisionIcon({

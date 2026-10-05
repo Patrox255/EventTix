@@ -105,7 +105,6 @@ public class UserController {
         @CookieValue(name = "${spring.jwt.refreshToken.cookie}", required = false) String refreshToken
     ) {
         try {
-            userService.getNewAccessToken(refreshToken);
             return ResponseEntity.ok(userService.getNewAccessToken(refreshToken));
         } catch (Exception e) {
             if (!(e instanceof UsernameNotFoundException) && !(e instanceof InvalidRefreshTokenException))

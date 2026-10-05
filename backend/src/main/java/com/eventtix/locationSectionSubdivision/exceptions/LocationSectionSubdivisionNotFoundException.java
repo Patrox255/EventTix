@@ -1,13 +1,16 @@
 package com.eventtix.locationSectionSubdivision.exceptions;
 
-public class LocationSectionSubdivisionNotFoundException extends RuntimeException {
+import com.eventtix.generic.exceptions.FriendlyException;
+import org.springframework.http.HttpStatus;
+
+public class LocationSectionSubdivisionNotFoundException extends FriendlyException {
     public LocationSectionSubdivisionNotFoundException(String message) {
-        super(message);
+        super(message, HttpStatus.NOT_FOUND);
     }
     public LocationSectionSubdivisionNotFoundException() {
-        super("Location section subdivision not found");
+        super("Location section subdivision not found", HttpStatus.NOT_FOUND);
     }
     public LocationSectionSubdivisionNotFoundException(Long id) {
-        super("Location section subdivision with id " + id + " not found");
+        super("Location section subdivision with id " + id + " not found", HttpStatus.NOT_FOUND);
     }
 }

@@ -1,5 +1,6 @@
 package com.eventtix.location;
 
+import com.eventtix.location.entities.Location;
 import lombok.RequiredArgsConstructor;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -33,5 +34,15 @@ public class GeometryService {
         double earthRadiusKm = 6371.0;
 
         return c * earthRadiusKm;
+    }
+
+    public Double getDistanceBetweenTwoLocations(Double latitude, Double longitude, Point point) {
+        if (latitude != null && longitude != null) {
+            var userPoint = createPoint(longitude, latitude);
+            if (userPoint != null) {
+                return calculateDistanceInKm(userPoint, point);
+            }
+        }
+        return null;
     }
 }

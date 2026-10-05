@@ -1,4 +1,4 @@
-import ErrorAlert from "@/components/ErrorAlert";
+import ErrorAlert from "@/components/generic/ErrorAlert";
 
 export default function NotFound() {
   return (

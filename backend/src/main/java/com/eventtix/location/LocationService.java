@@ -31,7 +31,6 @@ public class LocationService {
     private final LocationMapper locationMapper;
     private final LocationManagerRepository locationManagerRepository;
     private final AuthService authService;
-    private final LocationSpec locationSpec;
 
     @Value("${spring.geometry.overlappingLocationsDistance}")
     private Double overlappingLocationsDistance;
@@ -67,10 +66,13 @@ public class LocationService {
 
     public PageableResponse<SearchResultsLocationDto> getAllLocations(Pageable pageable, GetLocationsRequest request) {
         Specification<Location> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
+        var latitude = request.getCoordinates() != null ? request.getCoordinates().getLatitude() : null;
+        var longitude = request.getCoordinates() != null ? request.getCoordinates().getLongitude() : null;
 
-        spec = spec.and(locationSpec.belongsToAGivenCity(request.getCity()));
-        spec = spec.and(locationSpec.isLocationWithinSpecificRadius(request.getLatitude(), request.getLongitude(), request.getRadiusInKm()));
-        spec = spec.and(locationSpec.hasMinimumCapacity(request.getMinCapacity()));
+        spec = spec.and(LocationSpec.belongsToAGivenCity(request.getCity()));
+        var locationPoint = request.getCoordinates() == null ? null : geometryService.createPoint(longitude, latitude);
+        spec = spec.and(LocationSpec.isLocationWithinSpecificRadius(locationPoint, request.getRadiusInKm()));
+        spec = spec.and(LocationSpec.hasMinimumCapacity(request.getMinCapacity()));
 
         PageRequest pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
         var locationsPage = locationRepository.findAll(spec, pageRequest);
@@ -78,16 +80,9 @@ public class LocationService {
                 .stream()
                 .map(loc -> {
                     var mapped = locationMapper.toSearchResultsDto(loc);
-
-                    Point userPoint = null;
-                    if (request.getLatitude() != null && request.getLongitude() != null) {
-                        userPoint = geometryService.createPoint(request.getLongitude(), request.getLatitude());
-                    }
-
-                    if (userPoint != null) {
-                        double dist = geometryService.calculateDistanceInKm(userPoint, loc.getLocation());
+                    var dist = geometryService.getDistanceBetweenTwoLocations(latitude, longitude, loc.getLocation());
+                    if (dist != null)
                         mapped.setDistanceInKm(dist);
-                    }
 
                     mapped.setMaxCapacity(loc.getSubdivisionsMaxCapacity());
                     mapped.setSubdivisionsInfo(loc.getLocationSectionSubdivisionInfos());

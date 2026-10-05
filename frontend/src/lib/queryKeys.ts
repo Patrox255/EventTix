@@ -1,4 +1,7 @@
-import type { ILocationSearchFiltersSerialized } from "./http";
+import type {
+  IEventSearchFiltersSerialized,
+  ILocationSearchFiltersSerialized,
+} from "./http";
 
 export const getAuthUserQueryKey = () => ["authUser"];
 export const getLocationByIdQueryKey = (locationId: string) => [
@@ -19,4 +22,8 @@ export const getSeatedSectionSeatsDataByIdQueryKey = (
   subdivisionId,
   "seatedSection",
   seatedSectionId,
+];
+export const getEventsQueryKey = (filters: IEventSearchFiltersSerialized) => [
+  "events",
+  filters,
 ];

@@ -1,5 +1,5 @@
 import type { ISearchResultsLocationDto } from "@/lib/http";
-import MapComponent from "../MapComponent";
+import MapComponent from "../map/MapComponent";
 import LocationsMapComponentCustomIcon from "./LocationsMapComponentCustomIcon";
 import { Circle } from "react-leaflet";
 

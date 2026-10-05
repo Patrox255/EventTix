@@ -1,0 +1,8 @@
+spring:
+  jwt:
+    secret: t/Z1oMndDIfUAsXUlVfFzMqDxrePLGlblCorVqc8H9E=
+    refreshToken:
+      expiration: 3600
+      cookie: refresh_token
+    accessToken:
+      expiration: 1

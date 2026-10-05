@@ -20,10 +20,10 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
     @Query("SELECT count(r)>0 FROM RefreshToken r WHERE r.token = :token " +
             "AND r.revoked = false " +
-            "AND r.expiryDate > CURRENT_TIMESTAMP")
-    boolean existsValidRefreshToken(String token);
+            "AND r.expiryDate > :now")
+    boolean existsValidRefreshToken(@Param("token") String token, @Param("now") Instant now);
     @Query("SELECT r FROM RefreshToken r WHERE r.token = :token " +
             "AND r.revoked = false " +
-            "AND r.expiryDate > CURRENT_TIMESTAMP")
-    Optional<RefreshToken> getValidRefreshTokenByString(String token);
+            "AND r.expiryDate > :now")
+    Optional<RefreshToken> getValidRefreshTokenByString(@Param("token") String token, @Param("now") Instant now);
 }

@@ -3,20 +3,11 @@
 * Do not edit manually.
 */
 
+import type { CoordinatesDto } from './CoordinatesDto'
+
 export type GetLocationsRequest = {
     city?: string;
-    /**
-     * @description
-     * Format: `double`
-     * @type number | undefined
-    */
-    latitude?: number;
-    /**
-     * @description
-     * Format: `double`
-     * @type number | undefined
-    */
-    longitude?: number;
+    coordinates?: CoordinatesDto;
     /**
      * @description
      * Format: `double`

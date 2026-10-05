@@ -1,7 +1,7 @@
 import type { ILocationGridDefinition } from "@/lib/zodValidationSchemas";
-import InputLabel from "../InputLabel";
+import InputLabel from "../generic/InputLabel";
 import { Label } from "../ui/label";
-import IconBaseBtn from "../IconBaseBtn";
+import IconBaseBtn from "../generic/IconBaseBtn";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import type { LocationSubdivisionOrSeatedSectionGridDimensionsChangeFn } from "@/lib/locationSectionSubdivisionUtils";
 

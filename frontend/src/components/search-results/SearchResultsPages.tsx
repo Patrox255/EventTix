@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Card } from "../ui/card";
-import FunctionalButton from "../FunctionalButton";
+import FunctionalButton from "../generic/FunctionalButton";
 
 const tryAddPage = (
   pageToAdd: number,

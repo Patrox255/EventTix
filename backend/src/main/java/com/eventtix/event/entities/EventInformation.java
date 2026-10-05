@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @Entity
@@ -12,7 +14,7 @@ public class EventInformation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private Integer id;
+    private UUID id;
 
     @Column(name = "title")
     private String title;
@@ -27,6 +29,8 @@ public class EventInformation {
     @JoinColumn(name = "organizer_id")
     private Organizer organizer;
 
-    @OneToOne(mappedBy = "eventInformation")
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name="id")
     private Event event;
 }

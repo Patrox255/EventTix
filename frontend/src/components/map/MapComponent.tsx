@@ -13,10 +13,10 @@ import "leaflet/dist/leaflet.css";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { isEqual } from "lodash";
-import type { ILocationCoordinates } from "./location/GetMyLocation";
+import type { ILocationCoordinates } from "../location/GetMyLocation";
 import { renderToString } from "react-dom/server";
 import { MapPin, type LucideIcon } from "lucide-react";
-import Loader from "./Loader";
+import Loader from "../generic/Loader";
 
 const DEFAULT_ICON = L.icon({
   iconUrl: markerIcon,

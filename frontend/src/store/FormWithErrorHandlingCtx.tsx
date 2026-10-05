@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import ErrorAlert from "@/components/ErrorAlert";
+import ErrorAlert from "@/components/generic/ErrorAlert";
 import type { ApiErrorData } from "@/lib/http";
 import {
   createContext,

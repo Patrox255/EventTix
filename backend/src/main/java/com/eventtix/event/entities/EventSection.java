@@ -1,5 +1,6 @@
 package com.eventtix.event.entities;
 
+import com.eventtix.generic.Money;
 import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import jakarta.persistence.*;
@@ -32,11 +33,9 @@ public class EventSection {
     @JoinColumn(name = "seated_section_id")
     private SeatedSection seatedSection;
 
-    @ColumnDefault("0.00")
     @Column(name = "price")
     private BigDecimal price;
 
-    @ColumnDefault("0.00")
     @Column(name = "discount")
     private BigDecimal discount;
 
@@ -47,4 +46,7 @@ public class EventSection {
     @Column(name = "active")
     private Boolean active = true;
 
+    public Money getEffectivePrice() {
+        return Money.of(price).applyDiscount(discount);
+    }
 }

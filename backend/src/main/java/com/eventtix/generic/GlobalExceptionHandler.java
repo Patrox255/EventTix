@@ -1,6 +1,7 @@
 package com.eventtix.generic;
 
 import com.eventtix.generic.dtos.ErrorDto;
+import com.eventtix.generic.exceptions.FriendlyException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -42,25 +43,34 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorDto> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
-        String fieldName = "unknown field";
+        String fieldName = "Invalid format for request body. Please check the request body and try again.";
         String message = "Invalid format";
+        Map<String, List<String>> errors = new HashMap<>();
 
         switch (ex.getCause()) {
             case InvalidFormatException ife -> {
                 if (ife.getPath() != null && !ife.getPath().isEmpty()) {
-                    fieldName = ife.getPath().get(0).getPropertyName();
+                    fieldName = ife.getPath().getFirst().getPropertyName();
                 }
-                message = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'", ife.getValue(), ife.getTargetType().getSimpleName(), fieldName);
+                String fieldErrorMessage = String.format("Value of invalid format: '%s' (instead of type: '%s') for field '%s'",
+                        ife.getValue(),
+                        ife.getTargetType().getSimpleName(),
+                        fieldName);
+                errors.put(fieldName, new ArrayList<>(List.of(fieldErrorMessage)));
             }
             case MismatchedInputException mie -> {
                 if (mie.getPath() != null && mie.getPath().getFirst() != null) {
                     fieldName = mie.getPath().getFirst().getPropertyName();
                 }
-                message = String.format("Value for field: %s of invalid format: %s instead of type: %s", fieldName, mie.getCurrentToken().name(), mie.getTargetType() != null ? mie.getTargetType().getSimpleName() : "unknown");
+                String fieldErrorMessage = String.format("Value for field: %s of invalid format: %s instead of type: %s",
+                        fieldName,
+                        mie.getCurrentToken().name(),
+                        mie.getTargetType() != null ? mie.getTargetType().getSimpleName() : "unknown");
+                errors.put(fieldName, new ArrayList<>(List.of(fieldErrorMessage)));
             }
-            default -> message = "Invalid format for request body. Please check the request body and try again.";
+            default -> {}
         }
-        return ResponseEntity.badRequest().body(new ErrorDto(message));
+        return ResponseEntity.badRequest().body(new ErrorDto(message, errors));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -83,6 +93,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorDto> handleNoResourceFoundException(NoResourceFoundException ex) {
         return ResponseEntity.status(404).body(new ErrorDto("The requested resource was not found!"));
+    }
+
+    @ExceptionHandler(FriendlyException.class)
+    public ResponseEntity<ErrorDto> handleFriendlyException(FriendlyException ex) {
+        return ResponseEntity.status(ex.getHttpStatus()).body(new ErrorDto(ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

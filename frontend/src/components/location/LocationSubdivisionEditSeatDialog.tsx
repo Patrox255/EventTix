@@ -1,5 +1,5 @@
 import type { ILocationSeatDto } from "@/lib/zodValidationSchemas";
-import InputLabel from "../InputLabel";
+import InputLabel from "../generic/InputLabel";
 import { Button } from "../ui/button";
 import {
   Dialog,

@@ -22,7 +22,7 @@ import {
   generateNewNumberId,
   LOCATION_SUBDIVISION_SECTIONS_DEFAULT_COLORS,
 } from "@/lib/utils";
-import ErrorAlert from "../ErrorAlert";
+import ErrorAlert from "../generic/ErrorAlert";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import LocationSubdivisionGridSection from "./LocationSubdivisionGridSection";
@@ -52,7 +52,7 @@ import {
 import LocationSubdivisionGridCell, {
   DEFAULT_CELL_SIZE,
 } from "./LocationSubdivisionGridCell";
-import IconBaseBtn from "../IconBaseBtn";
+import IconBaseBtn from "../generic/IconBaseBtn";
 import LocationSubdivisionSkeleton from "./LocationSubdivisionSkeleton";
 import { isEqual } from "lodash";
 import {
@@ -75,15 +75,15 @@ import {
   type ILocationStandingSectionDto,
 } from "@/lib/zodValidationSchemas";
 import { produce } from "immer";
-import InputLabel from "../InputLabel";
+import InputLabel from "../generic/InputLabel";
 import { toast } from "sonner";
 import SubdivisionTooltip from "./LocationSubdivisionTooltip";
 import LocationSubdivisionGridContainer from "./LocationSubdivisionGridContainer";
 import LocationSubdivisionCreateDialog from "./LocationSubdivisionCreateDialog";
-import { InstructionList, type Instruction } from "../InstructionList";
+import { InstructionList, type Instruction } from "../generic/InstructionList";
 import LocationSubdivisionIcon from "./LocationSubdivisionIcon";
 import { deserializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
-import FunctionalButton from "../FunctionalButton";
+import FunctionalButton from "../generic/FunctionalButton";
 import { useGridSelection } from "@/hooks/LocationSubdivision/useGridSelection";
 import {
   createdSubdivisionToCreateLocationSectionSubdivisionRequest,

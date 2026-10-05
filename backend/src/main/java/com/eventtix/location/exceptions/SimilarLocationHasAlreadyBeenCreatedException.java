@@ -1,10 +1,13 @@
 package com.eventtix.location.exceptions;
 
-public class SimilarLocationHasAlreadyBeenCreatedException extends RuntimeException {
+import com.eventtix.generic.exceptions.FriendlyException;
+import org.springframework.http.HttpStatus;
+
+public class SimilarLocationHasAlreadyBeenCreatedException extends FriendlyException {
     public SimilarLocationHasAlreadyBeenCreatedException(String message) {
-        super(message);
+        super(message, HttpStatus.BAD_REQUEST);
     }
     public SimilarLocationHasAlreadyBeenCreatedException() {
-        super("A similar location has already been created.");
+        super("A similar location has already been created.", HttpStatus.BAD_REQUEST);
     }
 }

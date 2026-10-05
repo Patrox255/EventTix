@@ -1,6 +1,7 @@
 package com.eventtix.user.auth;
 
 import com.eventtix.user.entities.RoleEnum;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
@@ -12,6 +13,7 @@ import java.util.List;
 
 @Setter
 @Getter
+@AllArgsConstructor
 public class AuthUserDetails implements UserDetails {
     private String username;
     private String password;

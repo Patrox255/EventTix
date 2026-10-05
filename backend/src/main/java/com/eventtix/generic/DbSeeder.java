@@ -1,5 +1,14 @@
 package com.eventtix.generic;
 
+import com.eventtix.event.EventService;
+import com.eventtix.event.OrganizerMemberRoleRepository;
+import com.eventtix.event.OrganizerRepository;
+import com.eventtix.event.dtos.CreateEventInformationRequest;
+import com.eventtix.event.dtos.CreateEventRequest;
+import com.eventtix.event.dtos.CreateEventSectionRequest;
+import com.eventtix.event.entities.Organizer;
+import com.eventtix.event.entities.OrganizerMember;
+import com.eventtix.event.entities.OrganizerMemberRoleEnum;
 import com.eventtix.location.GeometryService;
 import com.eventtix.location.LocationRepository;
 import com.eventtix.location.dtos.CreateLocationRequest;
@@ -18,11 +27,15 @@ import com.eventtix.user.entities.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.misc.LogManager;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +51,9 @@ public class DbSeeder implements CommandLineRunner {
     private final UserService userService;
     private final GeometryService geometryService;
     private final LocationSectionSubdivisionRepository locationSectionSubdivisionRepository;
+    private final OrganizerMemberRoleRepository organizerMemberRoleRepository;
+    private final OrganizerRepository organizerRepository;
+    private final EventService eventService;
 
     @Override
     @Transactional
@@ -59,6 +75,8 @@ public class DbSeeder implements CommandLineRunner {
         }
 
         createLocationWithSubdivisions(users.stream().map(User::getId).toList());
+        createOrganizers(users);
+        createEvents(organizerRepository.findAll());
 
         log.info("Database has been initialized");
     }
@@ -167,6 +185,98 @@ public class DbSeeder implements CommandLineRunner {
         matchLayoutReq.setSeatedSectionRequests(List.of(familyStandsReq));
 
         subdivisionService.createLocationSectionSubdivision(matchLayoutReq, creatorsIds.get(1));
+    }
+
+    private List<Organizer> createOrganizers(List<User> users) {
+        log.info("Creating organizers...");
+        var defaultMemberRole = organizerMemberRoleRepository.findByName(OrganizerMemberRoleEnum.MEMBER)
+                .orElseThrow(() -> new RuntimeException("OrganizerMemberRole not found"));
+
+        Organizer org1 = new Organizer();
+        org1.setName("Live Nation Poland");
+        org1.setSummary("Największy promotor koncertowy");
+        OrganizerMember m1 = new OrganizerMember();
+        m1.setUser(users.get(0));
+        m1.setMemberRole(defaultMemberRole);
+        org1.addMember(m1);
+        organizerRepository.save(org1);
+
+        Organizer org2 = new Organizer();
+        org2.setName("PZPN");
+        org2.setSummary("Polski Związek Piłki Nożnej");
+        OrganizerMember m2 = new OrganizerMember();
+        m2.setUser(users.get(1));
+        m2.setMemberRole(defaultMemberRole);
+        org2.addMember(m2);
+        organizerRepository.save(org2);
+
+        return List.of(org1, org2);
+    }
+
+    private void createEvents(List<Organizer> organizers) {
+        log.info("Creating sample events...");
+
+        var location = locationRepository.findByName("Silesian Stadium").orElseThrow(()-> new RuntimeException("Location not found"));
+        var subdivisions = locationSectionSubdivisionRepository.findAll();
+        var concertLayout = subdivisions.stream().filter(s -> s.getName().contains("Concert")).findFirst().orElseThrow();
+        var matchLayout = subdivisions.stream().filter(s -> s.getName().contains("Match")).findFirst().orElseThrow();
+
+        var liveNation = organizers.get(0);
+        var pzpn = organizers.get(1);
+
+        CreateEventRequest concertReq = new CreateEventRequest();
+        concertReq.setStartDatetime(Instant.now().plus(30, ChronoUnit.DAYS));
+        concertReq.setEndDatetime(Instant.now().plus(30, ChronoUnit.DAYS).plus(4, ChronoUnit.HOURS));
+        concertReq.setOrganizerId(liveNation.getId());
+        concertReq.setLocationSectionSubdivisionId(concertLayout.getId());
+
+        CreateEventInformationRequest concertInfo = new CreateEventInformationRequest();
+        concertInfo.setTitle("Coldplay - Music Of The Spheres");
+        concertInfo.setSummary("Wielki koncert zespołu Coldplay w Polsce!");
+        concertInfo.setDetailedDescription("Trasa Music Of The Spheres World Tour nareszcie w Polsce. Zobacz niesamowite wizualizacje, fajerwerki i posłuchaj największych hitów na żywo.");
+        concertReq.setEventInformation(concertInfo);
+
+        var standingConcert = concertLayout.getStandingSections().iterator().next();
+        var seatedConcert = concertLayout.getSeatedSections().iterator().next();
+
+        CreateEventSectionRequest goldenCircleReq = new CreateEventSectionRequest();
+        goldenCircleReq.setStandingSectionId(standingConcert.getId());
+        goldenCircleReq.setPrice(new BigDecimal("499.00"));
+
+        CreateEventSectionRequest premiumStandsReq = new CreateEventSectionRequest();
+        premiumStandsReq.setSeatedSectionId(seatedConcert.getId());
+        premiumStandsReq.setPrice(new BigDecimal("350.00"));
+
+        concertReq.setEventSectionRequests(List.of(goldenCircleReq, premiumStandsReq));
+
+        eventService.createEvent(concertReq, location.getId(), liveNation.getOrganizerMembers().stream().findFirst().get().getUser().getId());
+
+        CreateEventRequest matchReq = new CreateEventRequest();
+        matchReq.setStartDatetime(Instant.now().plus(14, ChronoUnit.DAYS));
+        matchReq.setEndDatetime(Instant.now().plus(14, ChronoUnit.DAYS).plus(2, ChronoUnit.HOURS));
+        matchReq.setOrganizerId(pzpn.getId());
+        matchReq.setLocationSectionSubdivisionId(matchLayout.getId());
+
+        CreateEventInformationRequest matchInfo = new CreateEventInformationRequest();
+        matchInfo.setTitle("Polska vs Niemcy");
+        matchInfo.setSummary("Mecz towarzyski przed Mistrzostwami Świata");
+        matchInfo.setDetailedDescription("Wielkie starcie. Kup bilet już teraz i wspieraj Reprezentację Polski!");
+        matchReq.setEventInformation(matchInfo);
+
+        var standingMatch = matchLayout.getStandingSections().iterator().next();
+        var seatedMatch = matchLayout.getSeatedSections().iterator().next();
+
+        CreateEventSectionRequest ultrasReq = new CreateEventSectionRequest();
+        ultrasReq.setStandingSectionId(standingMatch.getId());
+        ultrasReq.setPrice(new BigDecimal("120.00"));
+
+        CreateEventSectionRequest familyReq = new CreateEventSectionRequest();
+        familyReq.setSeatedSectionId(seatedMatch.getId());
+        familyReq.setPrice(new BigDecimal("220.00"));
+
+        matchReq.setEventSectionRequests(List.of(ultrasReq, familyReq));
+
+        eventService.createEvent(matchReq, location.getId(), pzpn.getOrganizerMembers().stream().findFirst().get().getUser().getId());
     }
 
     private List<GridCellDto> generateGridCellDtos(int startX, int endX, int startY, int endY) {

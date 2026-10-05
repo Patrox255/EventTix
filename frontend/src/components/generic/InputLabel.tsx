@@ -1,6 +1,6 @@
-import { Input } from "./ui/input";
+import { Input } from "../ui/input";
 import { forwardRef, type ReactNode } from "react";
-import { Label } from "./ui/label";
+import { Label } from "../ui/label";
 import { cn } from "@/lib/utils";
 import FieldValidationErrorAlert from "./FieldValidationErrorAlert";
 

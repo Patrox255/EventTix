@@ -5,7 +5,7 @@ import {
   type fieldErrorsVal,
 } from "./FormWithErrorHandlingCtx";
 import useManageDebouncedAndSavedVal from "@/hooks/useManageDebouncedAndSavedVal";
-import FieldValidationErrorAlert from "@/components/FieldValidationErrorAlert";
+import FieldValidationErrorAlert from "@/components/generic/FieldValidationErrorAlert";
 
 interface IFormWithErrorHandlingInputWrapperCtxProps {
   name: string;

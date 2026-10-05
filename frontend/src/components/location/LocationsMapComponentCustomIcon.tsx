@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { type customIconForMarkerFn } from "../MapComponent";
+import { type customIconForMarkerFn } from "../map/MapComponent";
 import { MapPin, User, type LucideProps } from "lucide-react";
 import L from "leaflet";
 import type { ILocationCoordinates } from "./GetMyLocation";

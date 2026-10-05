@@ -2,6 +2,7 @@ package com.eventtix.locationSectionSubdivision;
 
 import com.eventtix.locationSectionSubdivision.dtos.SeatedSectionDto;
 import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
+import jakarta.persistence.Entity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -21,4 +22,7 @@ public interface SeatedSectionRepository extends JpaRepository<SeatedSection, Lo
              from SeatedSection ss where ss.locationSectionSubdivision.id = :locationSectionSubdivisionId
     """)
     List<SeatedSectionDto> getSeatedSectionsDtosBasedOnRelatedSubdivisionId(Long locationSectionSubdivisionId);
+    @EntityGraph(attributePaths = "seats")
+    @Query("select ss from SeatedSection ss where ss.locationSectionSubdivision.id = :locationSectionSubdivisionId and ss.id in :ids")
+    List<SeatedSection> findAllByIdAndLocationSectionSubdivisionId(List<Long> ids, Long locationSectionSubdivisionId);
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { isEqual } from "lodash";
 import type { z, ZodTypeAny } from "zod";
+import { getValidNumberFromStrOrNull } from "@/lib/utils";
 
 const defaultSerializeStable = <T>(val?: T): string => String(val);
 const defaultDeserializeStable = <T>(str: string | null): T | undefined =>
@@ -11,12 +12,14 @@ export type deserializeType<T> = (str: string | null) => T | undefined;
 export type serializeType<T> = (val?: T) => string;
 
 export const serializeNumberStable: serializeType<number> = (val) =>
-  val === undefined ? "" : String(val);
+  val === undefined || isNaN(val) ? "" : String(val);
 export const deserializeNumberStable: deserializeType<number> = (str) => {
-  if (str === null || str === "" || !Number.isFinite(Number(str)))
+  const parsedNum = getValidNumberFromStrOrNull(str ?? "");
+  if (parsedNum === null) {
     return undefined;
-  const num = Number(str);
-  return num;
+  }
+
+  return parsedNum;
 };
 
 export const serializeObjectStable = <T>(val?: T) => JSON.stringify(val);

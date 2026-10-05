@@ -1,18 +1,15 @@
 import { Link } from "react-router";
 import { logoutSuccess } from "@/lib/auth";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { getCurrentUserInfo, logout } from "@/lib/http";
+import { useMutation } from "@tanstack/react-query";
+import { logout } from "@/lib/http";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { getAuthUserQueryKey } from "@/lib/queryKeys";
 import FunctionalButton from "./FunctionalButton";
 import { router } from "@/main";
-import Loader from "./Loader";
 // import { getDecodedUser } from "@/lib/jwtPayloadDecoder";
-import { useSelector } from "react-redux";
 import { useAppSelector } from "@/store/redux";
 
-const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
+// const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
 
 export default function Header() {
   // const { data: curUser, isLoading } = useQuery({
@@ -52,6 +49,13 @@ export default function Header() {
             className="text-md"
           >
             Browse locations
+          </FunctionalButton>
+          <FunctionalButton
+            variant="ghost"
+            onClick={() => router.navigate("/events", { replace: true })}
+            className="text-md"
+          >
+            Browse events
           </FunctionalButton>
           {
             // isLoading ? (
