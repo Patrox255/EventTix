@@ -13,6 +13,7 @@ import { client } from "./lib/http.ts";
 import NotFound from "./pages/NotFound.tsx";
 import Location from "./pages/Location.tsx";
 import Events from "./pages/Events.tsx";
+import EventPage from "./pages/Event.tsx";
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +40,10 @@ export const router = createBrowserRouter([
       {
         path: "events",
         element: <Events />,
+      },
+      {
+        path: "events/:eventId",
+        element: <EventPage />,
       },
     ],
   },

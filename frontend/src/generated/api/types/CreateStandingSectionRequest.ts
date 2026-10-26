@@ -11,7 +11,7 @@ export type CreateStandingSectionRequest = {
      * @type string
     */
     name: string;
-    color?: string;
+    color: string;
     /**
      * @description
      * Format: `int32`
@@ -22,8 +22,7 @@ export type CreateStandingSectionRequest = {
     /**
      * @description
      * Format: `int64`
-     * @minLength 0
-     * @type integer | undefined
+     * @type integer
     */
-    locationSectionSubdivisionId?: bigint;
+    locationSectionSubdivisionId: bigint;
 };

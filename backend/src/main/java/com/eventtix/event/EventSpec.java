@@ -73,8 +73,8 @@ public class EventSpec {
             if (minCapacity == null) {
                 return null;
             }
-            var relatedSubdivisionJoin = SpecificationHelper.getOrCreate(root, "locationSectionSubdivision");
-            return cb.greaterThanOrEqualTo(relatedSubdivisionJoin.get("maxCapacity"), minCapacity);
+
+            return cb.greaterThanOrEqualTo(root.get("maxCapacity"), minCapacity);
         };
     }
     public static Specification<Event> hasMinimumLeftTickets(Integer minLeftTickets) {

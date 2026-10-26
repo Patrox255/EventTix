@@ -6,12 +6,12 @@
 import * as z from 'zod'
 
 export const searchResultsEventLocationDtoSchema = z.object({
-  id: z.uuid().optional(),
-  name: z.string().optional(),
-  city: z.string().optional(),
-  address: z.string().optional(),
-  postalCode: z.string().optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
-  distanceInKm: z.number().optional(),
+  id: z.uuid(),
+  name: z.string(),
+  city: z.string(),
+  address: z.string(),
+  postalCode: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  distanceInKm: z.number(),
 })

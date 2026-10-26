@@ -10,6 +10,10 @@ import {
 import type { ILocationUnknownSection } from "./zodValidationSchemas";
 import type { LocationSubdivisionSectionsType } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import type z from "zod";
+import {
+  DEFAULT_CELL_SIZE,
+  MIN_CELL_SIZE,
+} from "@/components/location/LocationSubdivisionGridCell";
 
 const MAX_DISPLAYED_FLOATING_POINT_PRECISION = 3;
 
@@ -175,3 +179,21 @@ export const formatDateTime = (dateStr?: string) => {
     }),
   };
 };
+
+export const formatPrice = (val: number) => val.toFixed(2);
+
+export const toUsdPrice = (val: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+    val,
+  );
+
+export function calculateCellSize(
+  availableWidth: number,
+  gridWidth: number,
+): number {
+  if (gridWidth <= 0) {
+    return DEFAULT_CELL_SIZE;
+  }
+
+  return Math.max(MIN_CELL_SIZE, Math.floor(availableWidth / gridWidth));
+}

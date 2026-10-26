@@ -16,6 +16,7 @@ export default function SubdivisionTooltip() {
     highlightedGridCellEntry,
     selectedSectionEntry,
     curSeatedSectionSeatsData,
+    renderSectionTooltipExtra,
   } = useContext(LocationSubdivisionSectionsInfoCtx);
   const { curCreatedSubdivisionIndex, seatedSectionRenderMode } = useContext(
     LocationSubdivisionCreateCtx,
@@ -72,7 +73,7 @@ export default function SubdivisionTooltip() {
 
           <div className="flex flex-col text-[10px] text-muted-foreground border-t pt-2">
             <span>
-              Capacity:{" "}
+              Capacity:
               {isSeated
                 ? isEditingSubdivision
                   ? (hoveredSection as ILocationSeatedSectionWithSeatsDto).seats
@@ -85,6 +86,8 @@ export default function SubdivisionTooltip() {
                 Click to display overview of seats within the section
               </span>
             )}
+            {activeSectionEntry &&
+              renderSectionTooltipExtra?.(activeSectionEntry)}
           </div>
         </div>
       )}

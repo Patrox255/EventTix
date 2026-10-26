@@ -20,7 +20,7 @@ export type CreateEventRequest = {
      * @type string
     */
     endDatetime: string;
-    eventStatus?: EventStatus;
+    eventStatus: EventStatus;
     /**
      * @description
      * Format: `int64`
@@ -34,5 +34,5 @@ export type CreateEventRequest = {
     */
     organizerId: string;
     eventInformation: CreateEventInformationRequest;
-    eventSectionRequests?: CreateEventSectionRequest[];
+    eventSectionRequests: CreateEventSectionRequest[];
 };

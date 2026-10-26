@@ -3,14 +3,16 @@ import {
   type LocationSubdivisionSectionsType,
 } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import { useContext } from "react";
-import LocationSubdivisionGridCell from "./LocationSubdivisionGridCell";
+import LocationSubdivisionGridCell, {
+  DEFAULT_CELL_SIZE,
+} from "./LocationSubdivisionGridCell";
 import type { ILocationGridCell } from "@/lib/zodValidationSchemas";
 
 export default function LocationSubdivisionGridSection({
   id,
   cells,
   color,
-  cellSize = 24,
+  cellSize = DEFAULT_CELL_SIZE,
   type,
 }: {
   id: string;

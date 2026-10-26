@@ -7,8 +7,8 @@ export type LocationListSubdivsionInfoDto = {
     /**
      * @description
      * Format: `int64`
-     * @type integer | undefined
+     * @type integer
     */
-    id?: bigint;
-    name?: string;
+    id: bigint;
+    name: string;
 };

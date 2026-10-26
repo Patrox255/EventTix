@@ -11,9 +11,9 @@ import { eventStatusSchema } from './eventStatusSchema'
 export const createEventRequestSchema = z.object({
   startDatetime: z.iso.datetime(),
   endDatetime: z.iso.datetime(),
-  eventStatus: eventStatusSchema.optional(),
+  eventStatus: eventStatusSchema,
   locationSectionSubdivisionId: z.coerce.bigint(),
   organizerId: z.uuid(),
   eventInformation: createEventInformationRequestSchema,
-  eventSectionRequests: z.array(createEventSectionRequestSchema).min(1).max(2147483647).optional(),
+  eventSectionRequests: z.array(createEventSectionRequestSchema).min(1).max(2147483647),
 })

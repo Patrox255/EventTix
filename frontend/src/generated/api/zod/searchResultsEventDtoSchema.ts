@@ -4,16 +4,15 @@
 */
 
 import * as z from 'zod'
-import { eventStatusSchema } from './eventStatusSchema'
 import { searchResultsEventLocationDtoSchema } from './searchResultsEventLocationDtoSchema'
 
 export const searchResultsEventDtoSchema = z.object({
-  id: z.uuid().optional(),
-  startDatetime: z.iso.datetime().optional(),
-  endDatetime: z.iso.datetime().optional(),
-  eventStatus: eventStatusSchema.optional(),
-  locationData: searchResultsEventLocationDtoSchema.optional(),
-  subdivisionMaxCapacity: z.int32().optional(),
-  title: z.string().optional(),
-  organizer: z.string().optional(),
+  id: z.uuid(),
+  startDatetime: z.iso.datetime(),
+  endDatetime: z.iso.datetime(),
+  eventStatus: z.enum(['DRAFT', 'ACTIVE', 'ON_HOLD', 'CANCELLED', 'COMPLETED']),
+  locationData: searchResultsEventLocationDtoSchema,
+  maxCapacity: z.int32(),
+  title: z.string(),
+  organizer: z.string(),
 })

@@ -7,14 +7,14 @@ import * as z from 'zod'
 import { coordinatesDtoSchema } from './coordinatesDtoSchema'
 
 export const getEventsRequestSchema = z.object({
-  title: z.string().optional(),
-  city: z.string().optional(),
-  locationName: z.string().optional(),
-  organizer: z.string().optional(),
-  startDatetimeFrom: z.iso.datetime().optional(),
-  startDatetimeTo: z.iso.datetime().optional(),
-  minCapacity: z.int32().optional(),
-  minLeftTickets: z.int32().optional(),
-  coordinates: coordinatesDtoSchema.optional(),
-  radiusInKm: z.number().optional(),
+  title: z.string(),
+  city: z.string(),
+  locationName: z.string(),
+  organizer: z.string(),
+  startDatetimeFrom: z.iso.datetime(),
+  startDatetimeTo: z.iso.datetime(),
+  minCapacity: z.int32(),
+  minLeftTickets: z.int32(),
+  coordinates: coordinatesDtoSchema,
+  radiusInKm: z.number(),
 })

@@ -7,6 +7,6 @@ import * as z from 'zod'
 import { userDtoSchema } from './userDtoSchema'
 
 export const registerUserResponseSchema = z.object({
-  user: userDtoSchema.optional(),
-  token: z.string().optional(),
+  user: userDtoSchema,
+  token: z.string(),
 })

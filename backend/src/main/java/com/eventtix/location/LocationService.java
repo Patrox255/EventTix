@@ -1,15 +1,13 @@
 package com.eventtix.location;
 
 import com.eventtix.generic.dtos.PageableResponse;
-import com.eventtix.location.dtos.SearchResultsLocationDto;
-import com.eventtix.location.dtos.CreateLocationRequest;
-import com.eventtix.location.dtos.GetLocationsRequest;
-import com.eventtix.location.dtos.LocationDto;
+import com.eventtix.location.dtos.*;
 import com.eventtix.location.entities.Location;
 import com.eventtix.location.entities.LocationManager;
 import com.eventtix.location.exceptions.LocationNotFoundException;
 import com.eventtix.location.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
 import com.eventtix.user.auth.AuthService;
+import com.eventtix.user.entities.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +34,7 @@ public class LocationService {
     private Double overlappingLocationsDistance;
 
     @Transactional
-    public LocationDto createLocation(CreateLocationRequest createLocationRequest) {
+    public LocationBaseDto createLocation(CreateLocationRequest createLocationRequest) {
         Point locationPoint = geometryService.createPoint(createLocationRequest.getLongitude().doubleValue(), createLocationRequest.getLatitude().doubleValue());
         var overlappingLocation = locationRepository.findLocationWithinSpecificDistanceFromPoint(locationPoint, overlappingLocationsDistance);
         if (overlappingLocation.isPresent()) {
@@ -54,10 +52,20 @@ public class LocationService {
         return locationMapper.toDto(locationEntity);
     }
 
-    public LocationDto getLocationById(UUID id) {
-        var locationEntity = locationRepository.findById(id).orElseThrow(LocationNotFoundException::new);
+    public LocationWithAuthInfoAndSubdivisionsInfoDto getLocationById(UUID id) {
+        var locationEntity = locationRepository.findLocationWithManagersById(id).orElseThrow(LocationNotFoundException::new);
         log.info("Location entity: {}", locationEntity.toString());
-        var locationDto = locationMapper.toDto(locationEntity);
+        var locationDto = locationMapper.toDtoWithAuthInfoAndSubdivisionsInfo(locationEntity);
+
+        User currentUser = authService.getCurrentUser();
+        if (currentUser != null) {
+            var locationManagers = locationEntity.getLocationManagers();
+            boolean isLocationManager = locationManagers
+                    .stream()
+                    .anyMatch(locationManager -> locationManager.getUser().getId().equals(currentUser.getId()));
+            locationDto.setIsLocationManager(isLocationManager);
+        }
+
         locationDto.setMaxCapacity(locationEntity.getSubdivisionsMaxCapacity());
         locationDto.setSubdivisionsInfo(locationEntity.getLocationSectionSubdivisionInfos());
 

@@ -21,13 +21,12 @@ import java.util.UUID;
 @DynamicInsert
 public class Event {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
     private UUID id;
 
-    // Foreign key is here as Event Information is the required
-    // entity to exist for an Event to exist. Therefore, with such setup we can set the Event Information fetching to
-    // LAZY and only fetch it when needed.
+    // Inside the EventInformation class its id is the same as the Event class id, therefore its existence is only possible
+    // when the related Event entity exists.
     @OneToOne(mappedBy="event", cascade = CascadeType.ALL, orphanRemoval = true)
     @Setter(AccessLevel.NONE)
     private EventInformation eventInformation;
@@ -38,7 +37,13 @@ public class Event {
     @Column(name = "end_datetime")
     private Instant endDatetime;
 
-    @ManyToOne()
+    // This value is based on the max capacity calculated not only from the location section subdivision but also from
+    // the event sections that are created for this event, as the event sections can have a max tickets number that is lower
+    // than the max capacity of the related section within the subdivision.
+    @Column(name = "max_capacity")
+    private Integer maxCapacity;
+
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "status_id")
     private EventStatus eventStatus;
 
@@ -63,5 +68,24 @@ public class Event {
     public void addEventSection(EventSection eventSection) {
         eventSections.add(eventSection);
         eventSection.setEvent(this);
+    }
+
+    public void recalculateMaxCapacity() {
+        if (locationSectionSubdivision != null) {
+            int subdivisionMaxCapacity = locationSectionSubdivision.getMaxCapacity();
+            int eventSectionsMaxCapacity = eventSections.stream()
+                    .mapToInt(EventSection::getMaxTicketsNumber)
+                    .sum();
+            this.maxCapacity = Math.min(subdivisionMaxCapacity, eventSectionsMaxCapacity);
+        } else {
+            this.maxCapacity = null;
+        }
+    }
+
+    public long getAvailableTickets(int reservedTicketsCount) {
+        var overallTicketsCount = eventSections.stream()
+                .mapToInt(EventSection::getMaxTicketsNumber)
+                .sum();
+        return overallTicketsCount - reservedTicketsCount;
     }
 }

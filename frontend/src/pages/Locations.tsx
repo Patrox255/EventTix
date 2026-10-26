@@ -16,6 +16,7 @@ import {
   type tanstackBackendErrorType,
   getCoordinatesObj,
   COORDINATES_SEARCH_PARAMS_KEYS,
+  type IQueryClientMeta,
 } from "@/lib/http";
 import FunctionalButton from "@/components/generic/FunctionalButton";
 import {
@@ -203,7 +204,7 @@ export default function Locations() {
     meta: {
       showToastError: true,
       defaultErrorMesssage: DEFAULT_LOCATIONS_SEARCH_ERR,
-    },
+    } as IQueryClientMeta,
     retry: 2,
   });
   const errorData = extractErrorData(error);

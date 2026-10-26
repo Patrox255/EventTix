@@ -20,6 +20,7 @@ import com.eventtix.user.UserRepository;
 import com.eventtix.user.auth.AuthUserDetails;
 import com.eventtix.user.entities.RoleEnum;
 import com.eventtix.user.entities.User;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,20 +42,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
+@RequiredArgsConstructor
 public class EventIntegrationTest {
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired private EventRepository eventRepository;
-    @Autowired private LocationRepository locationRepository;
-    @Autowired private LocationSectionSubdivisionRepository subdivisionRepository;
-    @Autowired private OrganizerRepository organizerRepository;
-    @Autowired private StandingSectionRepository standingSectionRepository;
-    @Autowired private SeatedSectionRepository seatedSectionRepository;
-    @Autowired private GeometryService geometryService;
-    @Autowired private SeatRepository seatRepository;
-    @Autowired private OrganizerMemberRoleRepository organizerMemberRoleRepository;
+    private final MockMvc mockMvc;
+    private final ObjectMapper objectMapper;
+    private final EventRepository eventRepository;
+    private final LocationRepository locationRepository;
+    private final LocationSectionSubdivisionRepository subdivisionRepository;
+    private final OrganizerRepository organizerRepository;
+    private final StandingSectionRepository standingSectionRepository;
+    private final SeatedSectionRepository seatedSectionRepository;
+    private final GeometryService geometryService;
+    private final SeatRepository seatRepository;
+    private final OrganizerMemberRoleRepository organizerMemberRoleRepository;
+    private final RoleRepository roleRepository;
+    private final UserRepository userRepository;
 
     private Location savedLocation;
     private LocationSectionSubdivision savedSubdivision;
@@ -70,10 +72,6 @@ public class EventIntegrationTest {
     private static final String SAMPLE_USER_NAME = "testUser";
     private static final String SAMPLE_USER_PASSWORD = "password";
     private static final String SAMPLE_USER_EMAIL = "user@example.com";
-    @Autowired
-    private RoleRepository roleRepository;
-    @Autowired
-    private UserRepository userRepository;
 
     @BeforeEach
     void setUp() {
@@ -230,8 +228,16 @@ public class EventIntegrationTest {
 
     @Test
     void shouldReturnBadRequestWhenUserIsNotOrganizerMember() throws Exception {
+        // We have to create a new user who is not a member of the organizer to test this case
+        User nonMemberUser = new User();
+        nonMemberUser.setUsername("nonMemberUser");
+        nonMemberUser.setPassword("password");
+        nonMemberUser.setEmail("nonmember@example.com");
+        nonMemberUser.setRole(roleRepository.findByName(RoleEnum.USER).orElseThrow());
+        User savedNonMemberUser = userRepository.save(nonMemberUser);
+
         CreateEventRequest request = createValidBaseRequest();
-        Integer nonMemberUserId = savedUser.getId()+1; // Assuming this user ID does not exist in the organizer's members
+        Integer nonMemberUserId = savedNonMemberUser.getId();
 
         performCreateEventRequest(request, savedLocation.getId(), nonMemberUserId)
                 .andExpect(status().isForbidden());

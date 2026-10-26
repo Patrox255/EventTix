@@ -13,15 +13,14 @@ export type CreateSeatedSectionRequest = {
      * @type string
     */
     name: string;
-    color?: string;
+    color: string;
     gridCells: GridCellDto[];
     gridDefinition: GridDefinitionDto;
     /**
      * @description
      * Format: `int64`
-     * @minLength 0
-     * @type integer | undefined
+     * @type integer
     */
-    locationSectionSubdivisionId?: bigint;
+    locationSectionSubdivisionId: bigint;
     seatRequests: CreateSeatRequest[];
 };

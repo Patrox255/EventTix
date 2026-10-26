@@ -9,6 +9,7 @@ import com.eventtix.user.entities.RoleEnum;
 import com.eventtix.user.entities.User;
 import jakarta.servlet.http.Cookie;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MediaType;
@@ -30,26 +31,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
+@RequiredArgsConstructor
 public class AuthenticationFlowIntegrationTest {
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private RoleRepository roleRepository;
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final MockMvc mockMvc;
+    private final ObjectMapper objectMapper;
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     private static final String TEST_USER_EMAIL = "test@example.com";
     private static final String TEST_USER_PASSWORD = "Password123!";
     private static final String TEST_USER_NAME = "testuser";
     private static final String TEST_USER_AGENT = "MockMvc-Test-Agent";
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {

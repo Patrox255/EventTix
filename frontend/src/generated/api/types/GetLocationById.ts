@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { LocationDto } from './LocationDto'
+import type { LocationWithAuthInfoAndSubdivisionsInfoDto } from './LocationWithAuthInfoAndSubdivisionsInfoDto'
 
 export type GetLocationByIdPath = {
     /**
@@ -14,7 +14,7 @@ export type GetLocationByIdPath = {
     id: string;
 };
 
-export type GetLocationByIdStatus200 = LocationDto;
+export type GetLocationByIdStatus200 = LocationWithAuthInfoAndSubdivisionsInfoDto;
 
 export type GetLocationByIdOptions = {
     body?: never;

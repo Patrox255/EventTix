@@ -7,15 +7,15 @@ export type CreateEventSectionRequest = {
     /**
      * @description
      * Format: `int64`
-     * @type integer | undefined
+     * @type integer
     */
-    standingSectionId?: bigint;
+    standingSectionId: bigint;
     /**
      * @description
      * Format: `int64`
-     * @type integer | undefined
+     * @type integer
     */
-    seatedSectionId?: bigint;
+    seatedSectionId: bigint;
     /**
      * @minLength 0
      * @type number
@@ -23,20 +23,20 @@ export type CreateEventSectionRequest = {
     price: number;
     /**
      * @minLength 0
-     * @type number | undefined
+     * @type number
     */
-    discount?: number;
+    discount: number;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    maxTicketsNumber?: number;
-    active?: boolean;
+    maxTicketsNumber: number;
+    active: boolean;
     /**
      * @description
      * Format: `uuid`
-     * @type string | undefined
+     * @type string
     */
-    eventId?: string;
+    eventId: string;
 };

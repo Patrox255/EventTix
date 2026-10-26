@@ -2,6 +2,7 @@ import { hexToRgba } from "@/lib/utils";
 import { motion } from "motion/react";
 
 export const DEFAULT_CELL_SIZE = 24;
+export const MIN_CELL_SIZE = 12;
 
 export default function LocationSubdivisionGridCell({
   x,

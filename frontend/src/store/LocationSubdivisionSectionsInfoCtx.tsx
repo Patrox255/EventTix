@@ -18,6 +18,10 @@ export const LocationSubdivisionSectionsType = {
 export type LocationSubdivisionSectionsType =
   (typeof LocationSubdivisionSectionsType)[keyof typeof LocationSubdivisionSectionsType];
 
+export type RenderSectionTooltipExtra = (
+  entry: ILocationSubdivisionSectionsInfoCtxActiveSectionEntry,
+) => ReactNode;
+
 export type LocationSubdivisionSectionsInfoCtxGridCellEntry = {
   x: number;
   y: number;
@@ -36,6 +40,7 @@ interface ILocationSubdivisionSectionsInfoCtxPropsPart {
   standingSections: ILocationStandingSectionDto[];
   subdivisionEntryData: ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData | null;
   curLocationSubdivisionsInfo: ILocationsListSubdivisionInfo[];
+  renderSectionTooltipExtra?: RenderSectionTooltipExtra;
 }
 
 export interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {

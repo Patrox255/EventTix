@@ -20,6 +20,7 @@ import {
   getCoordinatesObj,
   COORDINATES_SEARCH_PARAMS_KEYS,
   type PageableResponse,
+  type IQueryClientMeta,
 } from "@/lib/http";
 import FunctionalButton from "@/components/generic/FunctionalButton";
 import {
@@ -299,7 +300,7 @@ export default function Events() {
     meta: {
       showToastError: true,
       defaultErrorMesssage: DEFAULT_EVENTS_SEARCH_ERR,
-    },
+    } as IQueryClientMeta,
     retry: 2,
   });
   const errorData = extractErrorData(error);

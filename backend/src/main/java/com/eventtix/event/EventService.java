@@ -20,6 +20,7 @@ import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import com.eventtix.locationSectionSubdivision.exceptions.LocationSectionSubdivisionNotFoundException;
 import com.eventtix.locationSectionSubdivision.exceptions.NoLocationSubdivisionSectionFoundOfAnyTypeException;
+import com.eventtix.tickets.TicketsRepository;
 import com.eventtix.user.auth.AuthService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ public class EventService {
     private final StandingSectionRepository standingSectionRepository;
     private final GeometryService geometryService;
     private final AuthService authService;
+    private final TicketsRepository ticketsRepository;
 
     @Transactional
     public Event createEvent(CreateEventRequest request, UUID providedLocationId, Integer userId) {
@@ -72,6 +74,8 @@ public class EventService {
                 )
                 .toList();
         eventSections.forEach(event::addEventSection);
+
+        event.recalculateMaxCapacity();
         event = eventRepository.save(event);
         return event;
     }
@@ -141,7 +145,21 @@ public class EventService {
         var relatedStandingSection = eventSectionRelatedSectionsMap.getStandingSectionById(request.getStandingSectionId());
         var relatedSeatedSection = eventSectionRelatedSectionsMap.getSeatedSectionById(request.getSeatedSectionId());
         if (relatedStandingSection == null && relatedSeatedSection == null) {
-            throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
+            String relatedSectionName = null;
+
+            if (request.getStandingSectionId() != null) {
+                relatedSectionName = standingSectionRepository.findById(request.getStandingSectionId())
+                        .map(section -> "Standing section with ID " + section.getId() + " and name " + section.getName())
+                        .orElse(null);
+            } else if (request.getSeatedSectionId() != null) {
+                relatedSectionName = seatedSectionRepository.findById(request.getSeatedSectionId())
+                        .map(section -> "Seated section with ID " + section.getId() + " and name " + section.getName())
+                        .orElse(null);
+            }
+
+            if (relatedSectionName == null)
+                throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
+            throw new NoLocationSubdivisionSectionFoundOfAnyTypeException(relatedSectionName);
         }
 
         Integer maxTicketsNumber = null;
@@ -163,6 +181,7 @@ public class EventService {
 
     public PageableResponse<SearchResultsEventDto> getEvents(GetEventsRequest request, Pageable pageable) {
         Specification<Event> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
+        // TODO: Do not show events that are not active (e.g. canceled, finished) to users that are not organizers of the event
 //        spec = spec.and(EventSpec.hasEventStatus(request.getEventStatus()));
         spec = spec.and(EventSpec.hasStartDatetimeAfter(request.getStartDatetimeFrom()));
         spec = spec.and(EventSpec.hasStartDatetimeBefore(request.getStartDatetimeTo()));
@@ -187,5 +206,18 @@ public class EventService {
             return eventMapped;
         });
         return PageableHelper.toPageableResponse(mappedPage);
+    }
+
+    public long getEventAvailableTickets(Event eventWithSectionsData) {
+        var reservedTicketsCount = ticketsRepository.countReservedTicketsByEventId(eventWithSectionsData.getId());
+        return eventWithSectionsData.getAvailableTickets(reservedTicketsCount);
+    }
+
+    public EventDetailsDto getEventDetails(UUID eventId) {
+        var event = eventRepository.findWithAllDetailsById(eventId)
+                .orElseThrow(()->new EventNotFoundException(eventId));
+        var eventMapped = eventMapper.toEventDetailsDto(event);
+        eventMapped.setTicketsAvailable(getEventAvailableTickets(event));
+        return eventMapped;
     }
 }

@@ -19,7 +19,7 @@ export type CreateLocationSectionSubdivisionRequest = {
      * @type string
     */
     name: string;
-    gridDefinition?: GridDefinitionDto;
-    standingSectionRequests?: CreateStandingSectionRequest[];
-    seatedSectionRequests?: CreateSeatedSectionRequest[];
+    gridDefinition: GridDefinitionDto;
+    standingSectionRequests: CreateStandingSectionRequest[];
+    seatedSectionRequests: CreateSeatedSectionRequest[];
 };

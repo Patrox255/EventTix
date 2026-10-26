@@ -11,7 +11,7 @@ import { gridDefinitionDtoSchema } from './gridDefinitionDtoSchema'
 export const createLocationSectionSubdivisionRequestSchema = z.object({
   locationId: z.uuid(),
   name: z.string().min(1),
-  gridDefinition: gridDefinitionDtoSchema.optional(),
-  standingSectionRequests: z.array(createStandingSectionRequestSchema).optional(),
-  seatedSectionRequests: z.array(createSeatedSectionRequestSchema).optional(),
+  gridDefinition: gridDefinitionDtoSchema,
+  standingSectionRequests: z.array(createStandingSectionRequestSchema),
+  seatedSectionRequests: z.array(createSeatedSectionRequestSchema),
 })

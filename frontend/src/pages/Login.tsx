@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   client,
   login,
-  type ILoginRequestData,
+  type IQueryClientMeta,
   type tanstackBackendErrorType,
 } from "@/lib/http";
 import { useMutation } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import type { FormWithErrorHandlingDefaultValues } from "@/store/FormWithErrorHa
 import { toast } from "sonner";
 import { extractErrorData } from "@/lib/utils";
 import FunctionalButton from "@/components/generic/FunctionalButton";
+import type { LoginUserRequest } from "@/generated/api/types";
 
 const defaultLoginValues: FormWithErrorHandlingDefaultValues = {
   username: "testos",
@@ -33,7 +34,7 @@ export default function Login() {
   } = useMutation<
     AxiosResponse<string>,
     tanstackBackendErrorType,
-    ILoginRequestData
+    LoginUserRequest
   >({
     mutationFn: login,
     onSuccess: (data) => {
@@ -45,11 +46,11 @@ export default function Login() {
     meta: {
       showToastError: true,
       defaultErrorMesssage: "Login failed. Please check your credentials.",
-    },
+    } as IQueryClientMeta,
   });
 
   const handleLogin: FormWithErrorHandlingSubmitFn<void> = (data) => {
-    mutate(data as unknown as ILoginRequestData);
+    mutate(data as unknown as LoginUserRequest);
   };
 
   return (

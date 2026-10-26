@@ -3,36 +3,45 @@
 * Do not edit manually.
 */
 
-import type { EventStatus } from './EventStatus'
 import type { SearchResultsEventLocationDto } from './SearchResultsEventLocationDto'
+
+export const searchResultsEventDtoEventStatusEnum = {
+    DRAFT: "DRAFT",
+    ACTIVE: "ACTIVE",
+    ON_HOLD: "ON_HOLD",
+    CANCELLED: "CANCELLED",
+    COMPLETED: "COMPLETED"
+} as const;
+
+export type SearchResultsEventDtoEventStatusEnumKey = (typeof searchResultsEventDtoEventStatusEnum)[keyof typeof searchResultsEventDtoEventStatusEnum];
 
 export type SearchResultsEventDto = {
     /**
      * @description
      * Format: `uuid`
-     * @type string | undefined
+     * @type string
     */
-    id?: string;
+    id: string;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    startDatetime?: string;
+    startDatetime: string;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    endDatetime?: string;
-    eventStatus?: EventStatus;
-    locationData?: SearchResultsEventLocationDto;
+    endDatetime: string;
+    eventStatus: SearchResultsEventDtoEventStatusEnumKey;
+    locationData: SearchResultsEventLocationDto;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    subdivisionMaxCapacity?: number;
-    title?: string;
-    organizer?: string;
+    maxCapacity: number;
+    title: string;
+    organizer: string;
 };

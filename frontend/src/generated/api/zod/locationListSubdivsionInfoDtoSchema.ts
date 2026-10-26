@@ -6,6 +6,6 @@
 import * as z from 'zod'
 
 export const locationListSubdivsionInfoDtoSchema = z.object({
-  id: z.coerce.bigint().optional(),
-  name: z.string().optional(),
+  id: z.coerce.bigint(),
+  name: z.string(),
 })

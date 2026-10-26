@@ -7,14 +7,14 @@ import * as z from 'zod'
 import { locationListSubdivsionInfoDtoSchema } from './locationListSubdivsionInfoDtoSchema'
 
 export const searchResultsLocationDtoSchema = z.object({
-  id: z.uuid().optional(),
-  name: z.string().optional(),
-  city: z.string().optional(),
-  address: z.string().optional(),
-  postalCode: z.string().optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
-  maxCapacity: z.int32().optional(),
-  distanceInKm: z.number().optional(),
-  subdivisionsInfo: z.array(locationListSubdivsionInfoDtoSchema).optional(),
+  id: z.uuid(),
+  name: z.string(),
+  city: z.string(),
+  address: z.string(),
+  postalCode: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  maxCapacity: z.int32(),
+  distanceInKm: z.number(),
+  subdivisionsInfo: z.array(locationListSubdivsionInfoDtoSchema),
 })

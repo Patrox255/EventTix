@@ -6,17 +6,13 @@ import com.eventtix.event.entities.Event;
 import com.eventtix.event.exceptions.OrganizerNotFoundException;
 import com.eventtix.generic.dtos.PageableResponse;
 import com.eventtix.generic.dtos.ErrorDto;
-import com.eventtix.location.dtos.SearchResultsLocationDto;
-import com.eventtix.location.dtos.CreateLocationRequest;
-import com.eventtix.location.dtos.GetLocationsRequest;
-import com.eventtix.location.dtos.LocationDto;
+import com.eventtix.location.dtos.*;
 import com.eventtix.location.exceptions.LocationNotFoundException;
 import com.eventtix.location.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
 import com.eventtix.locationSectionSubdivision.exceptions.LocationSectionSubdivisionNotFoundException;
 import com.eventtix.locationSectionSubdivision.exceptions.NoLocationSubdivisionSectionFoundOfAnyTypeException;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
-import org.apache.coyote.Response;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -49,7 +45,7 @@ public class LocationController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<LocationDto> getLocationById(@PathVariable UUID id) {
+    public ResponseEntity<LocationWithAuthInfoAndSubdivisionsInfoDto> getLocationById(@PathVariable UUID id) {
         try {
             return ResponseEntity.ok(locationService.getLocationById(id));
         } catch(LocationNotFoundException ex) {

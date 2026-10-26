@@ -9,14 +9,17 @@ import {
   LocationSubdivisionCreateCtx,
   SeatedSectionRenderMode,
 } from "@/store/LocationSubdivisionCreateCtx";
-import { LocationSubdivisionSectionsInfoCtx } from "@/store/LocationSubdivisionSectionsInfoCtx";
+import {
+  LocationSubdivisionSectionsInfoCtx,
+  LocationSubdivisionSectionsType,
+} from "@/store/LocationSubdivisionSectionsInfoCtx";
 import { motion } from "motion/react";
 import { useContext } from "react";
-import { DEFAULT_CELL_SIZE } from "./LocationSubdivisionGridCell";
 
 export default function LocationSubdivisionGridContainer({
   children,
   gridDefinitionDimensions,
+  cellSize,
   onGridCellClick,
   onGridCellHover,
 }: {
@@ -24,6 +27,7 @@ export default function LocationSubdivisionGridContainer({
   gridDefinitionDimensions: ILocationGridDefinition;
   onGridCellClick?: (x: number, y: number) => void;
   onGridCellHover?: (x: number, y: number, isMouseDown: boolean) => void;
+  cellSize: number;
 }) {
   const {
     setActiveSectionEntry,
@@ -49,8 +53,8 @@ export default function LocationSubdivisionGridContainer({
     <motion.div
       className={`subdivision-grid-container relative`}
       animate={{
-        width: gridDefinitionDimensions.x * DEFAULT_CELL_SIZE,
-        height: gridDefinitionDimensions.y * DEFAULT_CELL_SIZE,
+        width: gridDefinitionDimensions.x * cellSize,
+        height: gridDefinitionDimensions.y * cellSize,
       }}
       onMouseMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -58,8 +62,8 @@ export default function LocationSubdivisionGridContainer({
           x: e.clientX,
           y: e.clientY,
         });
-        const x = Math.floor((e.clientX - rect.left) / DEFAULT_CELL_SIZE);
-        const y = Math.floor((e.clientY - rect.top) / DEFAULT_CELL_SIZE);
+        const x = Math.floor((e.clientX - rect.left) / cellSize);
+        const y = Math.floor((e.clientY - rect.top) / cellSize);
         if (
           getValidatedGridCellsAgainstGridDefinition(
             [{ x, y }],
@@ -112,7 +116,16 @@ export default function LocationSubdivisionGridContainer({
           return;
         }
 
-        if (!activeSectionEntry?.section || !isEditingSubdivision) return;
+        if (!activeSectionEntry?.section) return;
+        // If a section is already selected, we don't want to select another one.
+        if (selectedSectionEntry) return;
+        // When we are not in editing mode there is no need to select a standing section.
+        if (
+          !isEditingSubdivision &&
+          activeSectionEntry.type !== LocationSubdivisionSectionsType.SEATED
+        )
+          return;
+
         const relatedSection =
           activeSectionEntry.section as ILocationUnknownSection;
         setSelectedSectionEntry({
@@ -120,7 +133,9 @@ export default function LocationSubdivisionGridContainer({
           section: relatedSection,
           type: activeSectionEntry.type,
         });
-        setLocationCellsDrawingMode?.(LocationSectionCellsDrawingMode.MANUAL);
+        if (isEditingSubdivision) {
+          setLocationCellsDrawingMode?.(LocationSectionCellsDrawingMode.MANUAL);
+        }
         setSeatedSectionRenderMode?.(SeatedSectionRenderMode.SEATS);
       }}
     >

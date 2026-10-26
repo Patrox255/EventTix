@@ -10,7 +10,7 @@ export type CreateEventInformationRequest = {
     /**
      * @description
      * Format: `uuid`
-     * @type string | undefined
+     * @type string
     */
-    eventId?: string;
+    eventId: string;
 };

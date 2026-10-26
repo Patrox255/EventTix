@@ -7,14 +7,14 @@ export type Pageable = {
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    page?: number;
+    page: number;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    size?: number;
-    sort?: string[];
+    size: number;
+    sort: string[];
 };

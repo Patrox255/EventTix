@@ -7,7 +7,7 @@ import * as z from 'zod'
 import { searchResultsLocationDtoSchema } from './searchResultsLocationDtoSchema'
 
 export const pageableResponseSearchResultsLocationDtoSchema = z.object({
-  totalPages: z.int32().optional(),
-  totalElements: z.coerce.bigint().optional(),
-  content: z.array(searchResultsLocationDtoSchema).optional(),
+  totalPages: z.int32(),
+  totalElements: z.coerce.bigint(),
+  content: z.array(searchResultsLocationDtoSchema),
 })

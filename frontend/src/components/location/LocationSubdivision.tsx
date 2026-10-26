@@ -5,6 +5,7 @@ import {
   getSeatedSectionSeatsDataById,
   type ILocationDto,
   type ILocationsListSubdivisionInfo,
+  type IQueryClientMeta,
   type tanstackBackendErrorType,
 } from "@/lib/http";
 import { Card, CardContent } from "../ui/card";
@@ -15,6 +16,7 @@ import {
   getSeatedSectionSeatsDataByIdQueryKey,
 } from "@/lib/queryKeys";
 import {
+  calculateCellSize,
   cn,
   determineNextCreatedSubdivisionName,
   extractErrorData,
@@ -29,7 +31,7 @@ import LocationSubdivisionGridSection from "./LocationSubdivisionGridSection";
 import LocationSubdivisionSectionsInfoCtxProvider, {
   LocationSubdivisionSectionsInfoCtx,
   LocationSubdivisionSectionsType,
-  type ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData,
+  type RenderSectionTooltipExtra,
 } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import {
   HammerIcon,
@@ -49,13 +51,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import LocationSubdivisionGridCell, {
-  DEFAULT_CELL_SIZE,
-} from "./LocationSubdivisionGridCell";
+import LocationSubdivisionGridCell from "./LocationSubdivisionGridCell";
 import IconBaseBtn from "../generic/IconBaseBtn";
 import LocationSubdivisionSkeleton from "./LocationSubdivisionSkeleton";
 import { isEqual } from "lodash";
-import {
+import LocationSubdivisionCreateCtxProvider, {
   DEFAULT_SUBDIVISION_GRID_DEFINITION,
   getLocationSectionCellsDrawingModesBasedOnCurrentData,
   LocationSubdivisionCreateCtx,
@@ -422,6 +422,28 @@ function LocationSubdivisionInner({
     anchor,
   ]);
 
+  const gridViewportRef = useRef<HTMLDivElement>(null);
+  const [availableGridWidth, setAvailableGridWidth] = useState(0);
+
+  useEffect(() => {
+    const element = gridViewportRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setAvailableGridWidth(entry.contentRect.width);
+    });
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  const cellSize = calculateCellSize(
+    availableGridWidth,
+    curGridDefinitionDimensions.x,
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (selectedSectionEntry?.isEditable && anchor && e.key === "Escape") {
@@ -509,7 +531,7 @@ function LocationSubdivisionInner({
     meta: {
       showToastError: true,
       defaultErrorMesssage: DEFAULT_CREATE_SUBDIVISION_ERROR_MESSAGE,
-    },
+    } as IQueryClientMeta,
   });
   const createSubdivisionError = extractErrorData(createSubdivisionRawError);
   const createSubdivisionErrorToShow = createSubdivisionError?.error
@@ -546,6 +568,7 @@ function LocationSubdivisionInner({
   const showSeatsView =
     selectedSeatedSection &&
     seatedSectionRenderMode === SeatedSectionRenderMode.SEATS;
+  const isSectionEditable = selectedSectionEntry?.isEditable ?? false;
 
   const content = showSeatsView ? (
     <>
@@ -566,6 +589,7 @@ function LocationSubdivisionInner({
                 index={index}
                 key={`${selectedSeatedSection.id}-seat-${seat.coordinateX}-${seat.coordinateY}`}
                 selectedSeatedSection={selectedSeatedSection}
+                cellSize={cellSize}
               />
             ))}
         </>
@@ -580,6 +604,7 @@ function LocationSubdivisionInner({
               index={index}
               key={`${selectedSeatedSection.id}-seat-${seat.coordinateX}-${seat.coordinateY}`}
               selectedSeatedSection={selectedSeatedSection}
+              cellSize={cellSize}
             />
           ))}
         </>
@@ -593,6 +618,7 @@ function LocationSubdivisionInner({
           id={section.id}
           cells={section.gridCells}
           color={section.color}
+          cellSize={cellSize}
           type="seated"
         />
       ))}
@@ -602,6 +628,7 @@ function LocationSubdivisionInner({
           id={section.id}
           cells={section.gridCells}
           color={section.color}
+          cellSize={cellSize}
           type="standing"
         />
       ))}
@@ -610,9 +637,9 @@ function LocationSubdivisionInner({
 
   return (
     <>
-      <Card>
-        <CardContent className="flex flex-row justify-center items-stretch gap-4">
-          <article className="location-subdivision-main-wrapper flex flex-col justify-center items-center gap-4">
+      <Card className="w-full min-w-0">
+        <CardContent className="flex min-w-0 flex-col items-stretch gap-4 xl:flex-row">
+          <article className="flex w-full min-w-0 flex-col items-center gap-4 padding-8">
             {(selectedSeatedSection || selectedStandingSection) && (
               <>
                 <nav className="flex justify-between w-full items-center mb-4 flex-wrap gap-4">
@@ -646,47 +673,55 @@ function LocationSubdivisionInner({
                       </div>
                     )}
 
-                    <div className="flex bg-muted p-1 rounded-md gap-1 border">
-                      {getLocationSectionCellsDrawingModesBasedOnCurrentData(
-                        selectedSectionEntry,
-                      ).map((mode) => (
-                        <FunctionalButton
-                          variant={
-                            locationCellsDrawingMode === mode
-                              ? "default"
-                              : "ghost"
-                          }
-                          size="sm"
-                          onClick={() => setLocationCellsDrawingMode?.(mode)}
-                          key={mode}
-                        >
-                          {mode.replace(mode[0], mode[0].toUpperCase())}
-                        </FunctionalButton>
-                      ))}
-                    </div>
-                    <div className="w-px bg-border mx-1 my-1" />
-                    {anchor && (
-                      <FunctionalButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={cancelSelection}
-                      >
-                        Cancel Shape
-                      </FunctionalButton>
-                    )}
+                    {isSectionEditable && (
+                      <>
+                        <div className="flex bg-muted p-1 rounded-md gap-1 border">
+                          {getLocationSectionCellsDrawingModesBasedOnCurrentData(
+                            selectedSectionEntry,
+                          ).map((mode) => (
+                            <FunctionalButton
+                              variant={
+                                locationCellsDrawingMode === mode
+                                  ? "default"
+                                  : "ghost"
+                              }
+                              size="sm"
+                              onClick={() =>
+                                setLocationCellsDrawingMode?.(mode)
+                              }
+                              key={mode}
+                            >
+                              {mode.replace(mode[0], mode[0].toUpperCase())}
+                            </FunctionalButton>
+                          ))}
+                        </div>
+                        <div className="w-px bg-border mx-1 my-1" />
+                        {anchor && (
+                          <FunctionalButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={cancelSelection}
+                          >
+                            Cancel Shape
+                          </FunctionalButton>
+                        )}
 
-                    <FunctionalButton
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleRevertLastChange}
-                      disabled={!beforeOperationState}
-                      className={
-                        !beforeOperationState ? "opacity-50" : "text-amber-500"
-                      }
-                    >
-                      <Undo className="w-4 h-4 mr-2" />
-                      Revert
-                    </FunctionalButton>
+                        <FunctionalButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRevertLastChange}
+                          disabled={!beforeOperationState}
+                          className={
+                            !beforeOperationState
+                              ? "opacity-50"
+                              : "text-amber-500"
+                          }
+                        >
+                          <Undo className="w-4 h-4 mr-2" />
+                          Revert
+                        </FunctionalButton>
+                      </>
+                    )}
                   </div>
 
                   <header className="text-sm font-medium text-accent-foreground">
@@ -700,40 +735,47 @@ function LocationSubdivisionInner({
                 </nav>
               </>
             )}
-            <LocationSubdivisionGridContainer
-              gridDefinitionDimensions={curGridDefinitionDimensions}
-              onGridCellClick={handleCellClick}
-              onGridCellHover={handleCellHover}
+            <div
+              ref={gridViewportRef}
+              className="w-full min-w-0 overflow-x-auto overscroll-x-contain"
             >
-              <motion.div
-                className={`absolute top-0 left-0 z-20`}
-                style={{
-                  backgroundImage: `radial-gradient(circle, #cbd5e1 1px, transparent 1px)`,
-                  backgroundSize: `${DEFAULT_CELL_SIZE}px ${DEFAULT_CELL_SIZE}px`,
-                }}
-                animate={{
-                  width: curGridDefinitionDimensions.x * DEFAULT_CELL_SIZE,
-                  height: curGridDefinitionDimensions.y * DEFAULT_CELL_SIZE,
-                }}
-              />
-              {content}
-              {selectedSectionEntry &&
-                (selectedSectionEntry.type ===
-                  LocationSubdivisionSectionsType.SEATED ||
-                  selectedSectionEntry.type ===
-                    LocationSubdivisionSectionsType.STANDING) &&
-                validPreviewCells?.map((cell) => (
-                  <LocationSubdivisionGridCell
-                    isPreviewCell={true}
-                    x={cell.x}
-                    y={cell.y}
-                    color={selectedSectionEntry.section.color}
-                    key={`${selectedSectionEntry.section.id}-preview-${cell.x}-${cell.y}`}
-                  />
-                ))}
+              <LocationSubdivisionGridContainer
+                gridDefinitionDimensions={curGridDefinitionDimensions}
+                onGridCellClick={handleCellClick}
+                onGridCellHover={handleCellHover}
+                cellSize={cellSize}
+              >
+                <motion.div
+                  className={`absolute top-0 left-0 z-20`}
+                  style={{
+                    backgroundImage: `radial-gradient(circle, #cbd5e1 1px, transparent 1px)`,
+                    backgroundSize: `${cellSize}px ${cellSize}px`,
+                  }}
+                  animate={{
+                    width: curGridDefinitionDimensions.x * cellSize,
+                    height: curGridDefinitionDimensions.y * cellSize,
+                  }}
+                />
+                {content}
+                {selectedSectionEntry &&
+                  (selectedSectionEntry.type ===
+                    LocationSubdivisionSectionsType.SEATED ||
+                    selectedSectionEntry.type ===
+                      LocationSubdivisionSectionsType.STANDING) &&
+                  validPreviewCells?.map((cell) => (
+                    <LocationSubdivisionGridCell
+                      isPreviewCell={true}
+                      x={cell.x}
+                      y={cell.y}
+                      color={selectedSectionEntry.section.color}
+                      key={`${selectedSectionEntry.section.id}-preview-${cell.x}-${cell.y}`}
+                      cellSize={cellSize}
+                    />
+                  ))}
 
-              <SubdivisionTooltip />
-            </LocationSubdivisionGridContainer>
+                <SubdivisionTooltip />
+              </LocationSubdivisionGridContainer>
+            </div>
             {curCreatedSubdivisionIndex !== null &&
               dynamicDrawingModeInstructions.length > 0 && (
                 <InstructionList
@@ -1023,6 +1065,7 @@ const LocationSubdivisionSelect = ({
     createdSubdivisions,
     setCurCreatedSubdivisionIndex,
     curCreatedSubdivisionIndex,
+    canCreate,
   } = useContext(LocationSubdivisionCreateCtx);
   const { setSelectedSectionEntry } = useContext(
     LocationSubdivisionSectionsInfoCtx,
@@ -1070,118 +1113,187 @@ const LocationSubdivisionSelect = ({
             />
           ))}
         </SelectGroup>
-        <SelectGroup>
-          <SelectLabel>Proposed Subdivisions</SelectLabel>
-          {createdSubdivisions.map((subdivision, index) => (
-            <SubdivisionSelectEntry
-              value={`${PROPOSED_SUBDIVISION_ID_PREFIX}-${index}`}
-              key={subdivision.name}
-              name={subdivision.name}
-            />
-          ))}
-        </SelectGroup>
+        {canCreate && (
+          <SelectGroup>
+            <SelectLabel>Proposed Subdivisions</SelectLabel>
+            {createdSubdivisions.map((subdivision, index) => (
+              <SubdivisionSelectEntry
+                value={`${PROPOSED_SUBDIVISION_ID_PREFIX}-${index}`}
+                key={subdivision.name}
+                name={subdivision.name}
+              />
+            ))}
+          </SelectGroup>
+        )}
       </SelectContent>
     </Select>
   );
 };
 
-export default function LocationSubdivision({
+type LocationModeProps = {
+  location: ILocationDto;
+  subdivision?: never;
+  hideSelect?: boolean;
+  renderSectionTooltipExtra?: never;
+};
+
+type SubdivisionModeProps = {
+  subdivision: ILocationSectionSubdivisionDto;
+  location?: never;
+  hideSelect?: never;
+  renderSectionTooltipExtra?: RenderSectionTooltipExtra;
+};
+
+export type LocationSubdivisionProps = LocationModeProps | SubdivisionModeProps;
+
+function StandaloneSubdivisionView({
+  subdivision,
+  renderSectionTooltipExtra,
+}: {
+  subdivision: ILocationSectionSubdivisionDto;
+  renderSectionTooltipExtra?: RenderSectionTooltipExtra;
+}) {
+  const subdivisionGridDefinitionDimensions: ILocationGridDefinition = {
+    x: subdivision.gridDefinition.x,
+    y: subdivision.gridDefinition.y,
+  };
+
+  return (
+    <LocationSubdivisionCreateCtxProvider canCreate={false}>
+      <LocationSubdivisionSectionsInfoCtxProvider
+        seatedSections={subdivision.seatedSections || []}
+        standingSections={subdivision.standingSections || []}
+        subdivisionEntryData={{
+          id: String(subdivision.id),
+          name: subdivision.name,
+        }}
+        curLocationSubdivisionsInfo={[]}
+        renderSectionTooltipExtra={renderSectionTooltipExtra}
+      >
+        <LocationSubdivisionInner
+          subdivisionGridDefinitionDimensions={
+            subdivisionGridDefinitionDimensions
+          }
+          locationId=""
+          onSuccessfullyCreated={() => {}}
+        />
+      </LocationSubdivisionSectionsInfoCtxProvider>
+    </LocationSubdivisionCreateCtxProvider>
+  );
+}
+
+function LocationManagedSubdivisionView({
   location,
+  hideSelect = false,
 }: {
   location: ILocationDto;
+  hideSelect?: boolean;
 }) {
-  const { createdSubdivisions, curCreatedSubdivisionIndex } = useContext(
-    LocationSubdivisionCreateCtx,
-  );
+  const { createdSubdivisions, curCreatedSubdivisionIndex, canCreate } =
+    useContext(LocationSubdivisionCreateCtx);
   const [subdivisionIndex, setSubdivisionIndex] = useState(0);
+
   const setSubdivisionIndexSafe = (index: string) => {
     const indexNum = parseInt(index);
-    if (isNaN(indexNum)) {
-      return;
-    }
-    if (indexNum >= 0 && indexNum < location.subdivisionsInfo.length) {
+    if (
+      !isNaN(indexNum) &&
+      indexNum >= 0 &&
+      indexNum < location.subdivisionsInfo.length
+    ) {
       setSubdivisionIndex(indexNum);
     }
   };
 
-  const currentSubdivision =
-    location.subdivisionsInfo.length > 0
-      ? location.subdivisionsInfo[subdivisionIndex]
-      : null;
-  const locationSectionSubdivisionEntry: ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData | null =
-    currentSubdivision
-      ? {
-          id: currentSubdivision.id,
-          name: currentSubdivision.name,
-        }
-      : null;
+  const currentSubdivisionInfo = location.subdivisionsInfo[subdivisionIndex];
+  const targetSubdivisionId = currentSubdivisionInfo
+    ? String(currentSubdivisionInfo.id)
+    : "";
 
   const {
-    data: locationSectionSubdivision,
+    data: fetchedSubdivision,
     error,
     isLoading,
   } = useQuery<ILocationSectionSubdivisionDto, tanstackBackendErrorType>({
-    queryKey: getLocationSectionSubdivisionByIdQueryKey(
-      locationSectionSubdivisionEntry?.id ?? "",
-    ),
+    queryKey: getLocationSectionSubdivisionByIdQueryKey(targetSubdivisionId),
     queryFn: ({ signal }) =>
-      getLocationSectionSubdivisionById(
-        locationSectionSubdivisionEntry?.id ?? "",
-        signal,
-      ),
-    enabled:
-      location.subdivisionsInfo.length > 0 &&
-      curCreatedSubdivisionIndex === null,
+      getLocationSectionSubdivisionById(targetSubdivisionId, signal),
+    enabled: !!targetSubdivisionId && curCreatedSubdivisionIndex === null,
   });
+
   const errorData = extractErrorData(error);
 
-  if (isLoading) {
-    return <LocationSubdivisionSkeleton />;
-  }
-
+  if (isLoading) return <LocationSubdivisionSkeleton />;
   if (errorData) {
     return (
       <ErrorAlert
-        title={"Location subdivision loading error"}
+        title="Location subdivision loading error"
         description={
           errorData.error ||
-          "An error occurred while loading location subdivision details."
+          "An error occurred while loading subdivision details."
         }
       />
     );
   }
 
-  const reasonedSubdivision =
+  const activeSubdivision =
     curCreatedSubdivisionIndex !== null
       ? createdSubdivisions[curCreatedSubdivisionIndex]
-      : locationSectionSubdivision;
-  const seatedSections = reasonedSubdivision?.seatedSections || [];
-  const standingSections = reasonedSubdivision?.standingSections || [];
-  const subdivisionGridDefinitionDimensions: ILocationGridDefinition = {
-    x: reasonedSubdivision?.gridDefinition.x || 0,
-    y: reasonedSubdivision?.gridDefinition.y || 0,
+      : fetchedSubdivision;
+
+  const seatedSections = activeSubdivision?.seatedSections || [];
+  const standingSections = activeSubdivision?.standingSections || [];
+  const dimensions: ILocationGridDefinition = {
+    x: activeSubdivision?.gridDefinition.x || 0,
+    y: activeSubdivision?.gridDefinition.y || 0,
   };
 
   return (
     <LocationSubdivisionSectionsInfoCtxProvider
       seatedSections={seatedSections}
       standingSections={standingSections}
-      subdivisionEntryData={locationSectionSubdivisionEntry}
+      subdivisionEntryData={
+        currentSubdivisionInfo
+          ? {
+              id: String(currentSubdivisionInfo.id),
+              name: currentSubdivisionInfo.name,
+            }
+          : null
+      }
       curLocationSubdivisionsInfo={location.subdivisionsInfo}
     >
-      <LocationSubdivisionSelect
-        subdivisionIndex={subdivisionIndex}
-        setSubdivisionIndexSafe={setSubdivisionIndexSafe}
-        subdivisionsInfo={location.subdivisionsInfo}
-      />
+      {!hideSelect && location.subdivisionsInfo.length > 0 && (
+        <LocationSubdivisionSelect
+          subdivisionIndex={subdivisionIndex}
+          setSubdivisionIndexSafe={setSubdivisionIndexSafe}
+          subdivisionsInfo={location.subdivisionsInfo}
+        />
+      )}
+
       <LocationSubdivisionInner
-        subdivisionGridDefinitionDimensions={
-          subdivisionGridDefinitionDimensions
-        }
+        subdivisionGridDefinitionDimensions={dimensions}
         locationId={location.id}
         onSuccessfullyCreated={(newIdx) => setSubdivisionIndex(newIdx)}
       />
-      <LocationSubdivisionCreateDialog />
+
+      {canCreate && <LocationSubdivisionCreateDialog />}
     </LocationSubdivisionSectionsInfoCtxProvider>
+  );
+}
+
+export default function LocationSubdivision(props: LocationSubdivisionProps) {
+  if (props.subdivision) {
+    return (
+      <StandaloneSubdivisionView
+        subdivision={props.subdivision}
+        renderSectionTooltipExtra={props.renderSectionTooltipExtra}
+      />
+    );
+  }
+
+  return (
+    <LocationManagedSubdivisionView
+      location={props.location}
+      hideSelect={props.hideSelect}
+    />
   );
 }

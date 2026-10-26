@@ -6,39 +6,39 @@
 import type { CoordinatesDto } from './CoordinatesDto'
 
 export type GetEventsRequest = {
-    title?: string;
-    city?: string;
-    locationName?: string;
-    organizer?: string;
+    title: string;
+    city: string;
+    locationName: string;
+    organizer: string;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    startDatetimeFrom?: string;
+    startDatetimeFrom: string;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    startDatetimeTo?: string;
+    startDatetimeTo: string;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    minCapacity?: number;
+    minCapacity: number;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    minLeftTickets?: number;
-    coordinates?: CoordinatesDto;
+    minLeftTickets: number;
+    coordinates: CoordinatesDto;
     /**
      * @description
      * Format: `double`
-     * @type number | undefined
+     * @type number
     */
-    radiusInKm?: number;
+    radiusInKm: number;
 };

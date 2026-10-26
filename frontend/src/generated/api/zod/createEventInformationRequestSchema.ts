@@ -9,5 +9,5 @@ export const createEventInformationRequestSchema = z.object({
   title: z.string(),
   summary: z.string(),
   detailedDescription: z.string(),
-  eventId: z.uuid().optional(),
+  eventId: z.uuid(),
 })

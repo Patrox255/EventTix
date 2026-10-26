@@ -6,11 +6,11 @@
 import * as z from 'zod'
 
 export const createEventSectionRequestSchema = z.object({
-  standingSectionId: z.coerce.bigint().optional(),
-  seatedSectionId: z.coerce.bigint().optional(),
+  standingSectionId: z.coerce.bigint(),
+  seatedSectionId: z.coerce.bigint(),
   price: z.number().min(0),
-  discount: z.number().min(0).optional(),
-  maxTicketsNumber: z.int32().optional(),
-  active: z.boolean().optional(),
-  eventId: z.uuid().optional(),
+  discount: z.number().min(0),
+  maxTicketsNumber: z.int32(),
+  active: z.boolean(),
+  eventId: z.uuid(),
 })

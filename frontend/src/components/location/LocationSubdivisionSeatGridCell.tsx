@@ -3,13 +3,16 @@ import type {
   ILocationSeatedSectionDto,
   ILocationSeatedSectionWithSeatsDto,
 } from "@/lib/zodValidationSchemas";
-import LocationSubdivisionGridCell from "./LocationSubdivisionGridCell";
+import LocationSubdivisionGridCell, {
+  DEFAULT_CELL_SIZE,
+} from "./LocationSubdivisionGridCell";
 
 export default function LocationSubdivisionSeatGridCell({
   seat,
   selectedSeatedSection,
   index,
   hoveredSeat,
+  cellSize = DEFAULT_CELL_SIZE,
 }: {
   seat: ILocationSeatDto;
   selectedSeatedSection:
@@ -17,6 +20,7 @@ export default function LocationSubdivisionSeatGridCell({
     | ILocationSeatedSectionDto;
   index: number;
   hoveredSeat: ILocationSeatDto | null;
+  cellSize?: number;
 }) {
   return (
     <LocationSubdivisionGridCell
@@ -30,6 +34,7 @@ export default function LocationSubdivisionSeatGridCell({
         hoveredSeat.coordinateX === seat.coordinateX &&
         hoveredSeat.coordinateY === seat.coordinateY
       }
+      cellSize={cellSize}
     />
   );
 }

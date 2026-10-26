@@ -6,18 +6,18 @@
 import type { CoordinatesDto } from './CoordinatesDto'
 
 export type GetLocationsRequest = {
-    city?: string;
-    coordinates?: CoordinatesDto;
+    city: string;
+    coordinates: CoordinatesDto;
     /**
      * @description
      * Format: `double`
-     * @type number | undefined
+     * @type number
     */
-    radiusInKm?: number;
+    radiusInKm: number;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    minCapacity?: number;
+    minCapacity: number;
 };

@@ -6,8 +6,8 @@
 import * as z from 'zod'
 
 export const userDtoSchema = z.object({
-  id: z.int32().optional(),
-  username: z.string().optional(),
-  email: z.string().optional(),
-  role: z.string().optional(),
+  id: z.int32(),
+  username: z.string(),
+  email: z.string(),
+  role: z.string(),
 })

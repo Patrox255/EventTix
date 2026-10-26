@@ -6,6 +6,6 @@
 import * as z from 'zod'
 
 export const eventStatusSchema = z.object({
-  id: z.int32().optional(),
-  name: z.enum(['DRAFT', 'ACTIVE', 'ON_HOLD', 'CANCELLED', 'COMPLETED']).optional(),
+  id: z.int32(),
+  name: z.enum(['DRAFT', 'ACTIVE', 'ON_HOLD', 'CANCELLED', 'COMPLETED']),
 })

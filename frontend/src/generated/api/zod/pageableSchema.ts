@@ -6,7 +6,7 @@
 import * as z from 'zod'
 
 export const pageableSchema = z.object({
-  page: z.int32().optional(),
-  size: z.int32().optional(),
-  sort: z.array(z.string()).optional(),
+  page: z.int32(),
+  size: z.int32(),
+  sort: z.array(z.string()),
 })

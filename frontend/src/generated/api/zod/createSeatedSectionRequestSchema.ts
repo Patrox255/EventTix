@@ -10,9 +10,9 @@ import { gridDefinitionDtoSchema } from './gridDefinitionDtoSchema'
 
 export const createSeatedSectionRequestSchema = z.object({
   name: z.string().min(1),
-  color: z.string().optional(),
+  color: z.string(),
   gridCells: z.array(gridCellDtoSchema).min(1),
   gridDefinition: gridDefinitionDtoSchema,
-  locationSectionSubdivisionId: z.coerce.bigint().optional(),
+  locationSectionSubdivisionId: z.coerce.bigint(),
   seatRequests: z.array(createSeatRequestSchema).min(1),
 })

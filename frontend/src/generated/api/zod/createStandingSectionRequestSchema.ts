@@ -8,8 +8,8 @@ import { gridCellDtoSchema } from './gridCellDtoSchema'
 
 export const createStandingSectionRequestSchema = z.object({
   name: z.string().min(1),
-  color: z.string().optional(),
+  color: z.string(),
   maxCapacity: z.int32(),
   gridCells: z.array(gridCellDtoSchema).min(1),
-  locationSectionSubdivisionId: z.coerce.bigint().optional(),
+  locationSectionSubdivisionId: z.coerce.bigint(),
 })

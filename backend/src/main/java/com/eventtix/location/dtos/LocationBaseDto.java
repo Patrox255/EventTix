@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Data
-public class LocationDto {
+public class LocationBaseDto {
     private UUID id;
     private String name;
     private String city;
@@ -17,6 +17,4 @@ public class LocationDto {
     private Double latitude;
     private Double longitude;
     private Integer maxCapacity;
-    private List<LocationListSubdivsionInfoDto> subdivisionsInfo = new ArrayList<>();
-    private List<UUID> relatedEventsIds = new ArrayList<>();
 }

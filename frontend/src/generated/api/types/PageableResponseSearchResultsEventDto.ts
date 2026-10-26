@@ -9,14 +9,14 @@ export type PageableResponseSearchResultsEventDto = {
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    totalPages?: number;
+    totalPages: number;
     /**
      * @description
      * Format: `int64`
-     * @type integer | undefined
+     * @type integer
     */
-    totalElements?: bigint;
-    content?: SearchResultsEventDto[];
+    totalElements: bigint;
+    content: SearchResultsEventDto[];
 };

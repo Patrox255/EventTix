@@ -12,7 +12,6 @@ import java.util.UUID;
 @Table(name = "event_information")
 public class EventInformation {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private UUID id;
 

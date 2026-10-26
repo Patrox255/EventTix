@@ -7,9 +7,9 @@ export type CreateSeatRequest = {
     /**
      * @description
      * Format: `int64`
-     * @type integer | undefined
+     * @type integer
     */
-    seatedSectionId?: bigint;
+    seatedSectionId: bigint;
     /**
      * @description
      * Format: `int32`
@@ -22,5 +22,5 @@ export type CreateSeatRequest = {
      * @type integer
     */
     coordinateY: number;
-    seatNumber?: string;
+    seatNumber: string;
 };

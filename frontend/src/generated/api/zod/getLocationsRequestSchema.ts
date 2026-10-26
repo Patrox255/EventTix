@@ -7,8 +7,8 @@ import * as z from 'zod'
 import { coordinatesDtoSchema } from './coordinatesDtoSchema'
 
 export const getLocationsRequestSchema = z.object({
-  city: z.string().optional(),
-  coordinates: coordinatesDtoSchema.optional(),
-  radiusInKm: z.number().optional(),
-  minCapacity: z.int32().optional(),
+  city: z.string(),
+  coordinates: coordinatesDtoSchema,
+  radiusInKm: z.number(),
+  minCapacity: z.int32(),
 })

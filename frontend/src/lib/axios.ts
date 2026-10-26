@@ -4,7 +4,7 @@ import { store } from "@/store/redux";
 import { AccessTokenActions } from "@/store/AccessTokenSlice";
 import { decodeToken } from "./jwtPayloadDecoder";
 import { toast } from "sonner";
-import type { ApiErrorData } from "./http";
+import { REFRESH_TOKEN_ENDPOINT, type ApiErrorData } from "./http";
 
 const config: AxiosRequestConfig = {
   withCredentials: true,
@@ -61,7 +61,7 @@ api.interceptors.response.use(
 
       try {
         const response = await axios.post<string>(
-          `${baseUrl}/users/refresh-token`,
+          `${baseUrl}${REFRESH_TOKEN_ENDPOINT}`,
           {},
           config,
         );

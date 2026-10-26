@@ -7,10 +7,10 @@ export type UserDto = {
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    id?: number;
-    username?: string;
-    email?: string;
-    role?: string;
+    id: number;
+    username: string;
+    email: string;
+    role: string;
 };

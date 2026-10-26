@@ -4,10 +4,10 @@
 */
 
 import * as z from 'zod'
-import { locationDtoSchema } from './locationDtoSchema'
+import { locationWithAuthInfoAndSubdivisionsInfoDtoSchema } from './locationWithAuthInfoAndSubdivisionsInfoDtoSchema'
 
 export const getLocationByIdPathIdSchema = z.uuid()
 
-export const getLocationByIdStatus200Schema = locationDtoSchema
+export const getLocationByIdStatus200Schema = locationWithAuthInfoAndSubdivisionsInfoDtoSchema
 
 export const getLocationByIdResponseSchema = getLocationByIdStatus200Schema

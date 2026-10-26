@@ -6,6 +6,6 @@
 import type { UserDto } from './UserDto'
 
 export type RegisterUserResponse = {
-    user?: UserDto;
-    token?: string;
+    user: UserDto;
+    token: string;
 };

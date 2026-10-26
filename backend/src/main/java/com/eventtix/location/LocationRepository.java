@@ -22,6 +22,9 @@ public interface LocationRepository extends JpaRepository<Location, UUID>, JpaSp
     @EntityGraph(attributePaths = {"locationSectionSubdivisions", "locationManagers.user"})
     Optional<Location> findLocationById(UUID id);
 
+    @EntityGraph(attributePaths = {"locationManagers.user"})
+    Optional<Location> findLocationWithManagersById(UUID id);
+
     @EntityGraph(attributePaths = "locationSectionSubdivisions")
     Page<Location> findAll(Specification<Location> spec, Pageable pageable);
 

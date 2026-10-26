@@ -1,7 +1,7 @@
 package com.eventtix.location;
 
 import com.eventtix.location.dtos.CreateLocationRequest;
-import com.eventtix.location.dtos.LocationDto;
+import com.eventtix.location.dtos.LocationBaseDto;
 import com.eventtix.location.entities.Location;
 import com.eventtix.location.entities.LocationManager;
 import com.eventtix.location.exceptions.SimilarLocationHasAlreadyBeenCreatedException;
@@ -70,7 +70,7 @@ class LocationServiceTest {
         Point mockPoint = mock(Point.class);
         Location mappedLocation = new Location();
         User currentUser = new User();
-        LocationDto expectedDto = new LocationDto();
+        LocationBaseDto expectedDto = new LocationBaseDto();
 
         when(geometryService.createPoint(19.0, 50.0)).thenReturn(mockPoint);
 
@@ -81,7 +81,7 @@ class LocationServiceTest {
         when(authService.getCurrentUser()).thenReturn(currentUser);
         when(locationMapper.toDto(mappedLocation)).thenReturn(expectedDto);
 
-        LocationDto result = locationService.createLocation(request);
+        LocationBaseDto result = locationService.createLocation(request);
 
         assertNotNull(result);
         assertEquals(expectedDto, result);

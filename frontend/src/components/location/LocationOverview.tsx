@@ -1,12 +1,13 @@
 import {
   getLocationById,
   type ILocationDto,
+  type IQueryClientMeta,
   type ISearchResultsLocationDto,
   type tanstackBackendErrorType,
 } from "@/lib/http";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import FunctionalButton from "../generic/FunctionalButton";
-import { Badge, Copy, Globe, MapIcon, MapPin, Navigation } from "lucide-react";
+import { Copy, Globe, MapIcon, MapPin, Navigation } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getLocationByIdQueryKey } from "@/lib/queryKeys";
 import { Skeleton } from "../ui/skeleton";
@@ -15,6 +16,7 @@ import { extractErrorData, numberValToInputLabelString } from "@/lib/utils";
 import IconBase from "../generic/IconBase";
 import LocationSubdivision from "./LocationSubdivision";
 import LocationSubdivisionCreateCtxProvider from "@/store/LocationSubdivisionCreateCtx";
+import { Badge } from "../ui/badge";
 
 const LOCATION_DETAILS_STALE_TIME_IF_PROVIDED_BY_PROPS = 1000 * 30;
 
@@ -36,7 +38,7 @@ export const LocationOverview = ({
     meta: {
       showToastError: true,
       defaultErrorMesssage: "Failed to load location details",
-    },
+    } as IQueryClientMeta,
     initialData: locationFromProps,
     staleTime: locationFromProps
       ? LOCATION_DETAILS_STALE_TIME_IF_PROVIDED_BY_PROPS
@@ -156,7 +158,9 @@ export const LocationOverview = ({
           </FunctionalButton>
         </CardContent>
       </Card>
-      <LocationSubdivisionCreateCtxProvider canCreate>
+      <LocationSubdivisionCreateCtxProvider
+        canCreate={location.isLocationManager}
+      >
         <LocationSubdivision location={location} />
       </LocationSubdivisionCreateCtxProvider>
     </article>

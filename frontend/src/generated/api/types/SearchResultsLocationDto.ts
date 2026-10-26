@@ -9,36 +9,36 @@ export type SearchResultsLocationDto = {
     /**
      * @description
      * Format: `uuid`
-     * @type string | undefined
+     * @type string
     */
-    id?: string;
-    name?: string;
-    city?: string;
-    address?: string;
-    postalCode?: string;
+    id: string;
+    name: string;
+    city: string;
+    address: string;
+    postalCode: string;
     /**
      * @description
      * Format: `double`
-     * @type number | undefined
+     * @type number
     */
-    latitude?: number;
+    latitude: number;
     /**
      * @description
      * Format: `double`
-     * @type number | undefined
+     * @type number
     */
-    longitude?: number;
+    longitude: number;
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    maxCapacity?: number;
+    maxCapacity: number;
     /**
      * @description
      * Format: `double`
-     * @type number | undefined
+     * @type number
     */
-    distanceInKm?: number;
-    subdivisionsInfo?: LocationListSubdivsionInfoDto[];
+    distanceInKm: number;
+    subdivisionsInfo: LocationListSubdivsionInfoDto[];
 };

@@ -27,3 +27,4 @@ export const getEventsQueryKey = (filters: IEventSearchFiltersSerialized) => [
   "events",
   filters,
 ];
+export const getEventByIdQueryKey = (eventId: string) => ["event", eventId];

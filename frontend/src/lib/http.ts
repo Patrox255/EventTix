@@ -9,9 +9,17 @@ import type {
 } from "./zodValidationSchemas";
 import type {
   CreateLocationSectionSubdivisionRequest,
+  EventDetailsDto,
   LoginUserRequest,
 } from "@/generated/api/types";
 import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
+
+export const REFRESH_TOKEN_ENDPOINT = "/users/refresh-token";
+
+export interface IQueryClientMeta extends Record<string, unknown> {
+  showToastError?: boolean;
+  defaultErrorMesssage?: string;
+}
 
 const generateErrorToastWhenQueryError = (
   error: ApiErrorData,
@@ -114,7 +122,7 @@ export interface ILocationsListSubdivisionInfo {
   name: string;
 }
 
-export interface ILocationDto {
+interface ILocationDtoBase {
   id: string;
   name: string;
   city: string;
@@ -123,6 +131,10 @@ export interface ILocationDto {
   maxCapacity: number;
   latitude: number;
   longitude: number;
+}
+
+export interface ILocationDto extends ILocationDtoBase {
+  isLocationManager: boolean;
   subdivisionsInfo: ILocationsListSubdivisionInfo[];
 }
 
@@ -220,4 +232,9 @@ export const getEvents = async (
 ) => {
   const params = createSearchParams(data);
   return api.get("/events", { params, signal });
+};
+
+export const getEvent = async (eventId: string, signal: AbortSignal) => {
+  const data = await api.get<EventDetailsDto>(`/events/${eventId}`, { signal });
+  return data.data;
 };

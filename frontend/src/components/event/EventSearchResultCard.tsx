@@ -5,7 +5,6 @@ import {
   Navigation,
   Building2,
   Clock,
-  Badge,
 } from "lucide-react";
 import {
   Card,
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import type { SearchResultsEventDto } from "@/generated/api/types/SearchResultsEventDto";
 import { formatDateTime, numberValToInputLabelString } from "@/lib/utils";
+import { Badge } from "../ui/badge";
 
 export function EventSearchResultCard({
   event,
@@ -42,7 +42,7 @@ export function EventSearchResultCard({
           </div>
           {event.eventStatus && (
             <Badge className="shrink-0 uppercase text-[10px] tracking-wider">
-              {event.eventStatus.name}
+              {event.eventStatus}
             </Badge>
           )}
         </div>
@@ -97,18 +97,14 @@ export function EventSearchResultCard({
         </div>
 
         <div className="mt-auto pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground border-t border-border/50">
-          {event.subdivisionMaxCapacity !== undefined &&
-            event.subdivisionMaxCapacity > 0 && (
-              <div
-                className="flex items-center gap-1.5"
-                title="Maximum Capacity"
-              >
-                <Users className="w-4 h-4" />
-                <span className="font-medium">
-                  {event.subdivisionMaxCapacity.toLocaleString()}
-                </span>
-              </div>
-            )}
+          {event.maxCapacity !== undefined && event.maxCapacity > 0 && (
+            <div className="flex items-center gap-1.5" title="Maximum Capacity">
+              <Users className="w-4 h-4" />
+              <span className="font-medium">
+                {event.maxCapacity.toLocaleString()}
+              </span>
+            </div>
+          )}
 
           {event.locationData?.distanceInKm !== undefined && (
             <div

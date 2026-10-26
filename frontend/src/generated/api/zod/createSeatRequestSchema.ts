@@ -6,8 +6,8 @@
 import * as z from 'zod'
 
 export const createSeatRequestSchema = z.object({
-  seatedSectionId: z.coerce.bigint().optional(),
+  seatedSectionId: z.coerce.bigint(),
   coordinateX: z.int32(),
   coordinateY: z.int32(),
-  seatNumber: z.string().optional(),
+  seatNumber: z.string(),
 })

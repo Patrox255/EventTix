@@ -1,6 +1,7 @@
 package com.eventtix.event;
 
 import com.eventtix.event.dtos.CreateEventRequest;
+import com.eventtix.event.dtos.EventDetailsDto;
 import com.eventtix.event.dtos.GetEventsRequest;
 import com.eventtix.event.dtos.SearchResultsEventDto;
 import com.eventtix.event.exceptions.OrganizerNotFoundException;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/events")
@@ -36,8 +38,12 @@ public class EventController {
         return ResponseEntity.ok(res);
     }
 
-    @ExceptionHandler({LocationNotFoundException.class, LocationSectionSubdivisionNotFoundException.class, OrganizerNotFoundException.class,
-            NoLocationSubdivisionSectionFoundOfAnyTypeException.class})
+    @GetMapping("/{id}")
+    public ResponseEntity<EventDetailsDto> getEventDetails(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(eventService.getEventDetails(id));
+    }
+
+    @ExceptionHandler({LocationNotFoundException.class, LocationSectionSubdivisionNotFoundException.class, OrganizerNotFoundException.class})
     public ResponseEntity<ErrorDto> handleNotFoundExceptions(RuntimeException ex) {
         return ResponseEntity.badRequest().body(new ErrorDto(ex.getMessage()));
     }

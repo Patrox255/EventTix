@@ -17,8 +17,8 @@ export type EventStatus = {
     /**
      * @description
      * Format: `int32`
-     * @type integer | undefined
+     * @type integer
     */
-    id?: number;
-    name?: EventStatusNameEnumKey;
+    id: number;
+    name: EventStatusNameEnumKey;
 };
