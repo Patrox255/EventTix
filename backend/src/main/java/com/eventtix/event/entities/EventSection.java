@@ -49,4 +49,15 @@ public class EventSection {
     public Money getEffectivePrice() {
         return Money.of(price).applyDiscount(discount);
     }
+
+    // This method checks if the given standingSectionId or seatId matches the corresponding section in this EventSection.
+    public boolean matches(Long standingSectionId, Long seatId) {
+        if (standingSectionId != null && standingSection != null) {
+            return standingSection.getId().equals(standingSectionId);
+        } else if (seatId != null && seatedSection != null) {
+            return seatedSection.getSeats().stream()
+                    .anyMatch(seat -> seat.getId().equals(seatId));
+        }
+        return false;
+    }
 }

@@ -9,7 +9,7 @@ export const createEventSectionRequestSchema = z.object({
   standingSectionId: z.coerce.bigint(),
   seatedSectionId: z.coerce.bigint(),
   price: z.number().min(0),
-  discount: z.number().min(0),
+  discount: z.number().min(0).max(1),
   maxTicketsNumber: z.int32(),
   active: z.boolean(),
   eventId: z.uuid(),

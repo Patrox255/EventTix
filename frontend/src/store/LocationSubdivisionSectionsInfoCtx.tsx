@@ -32,6 +32,14 @@ export interface ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData {
   name: string;
 }
 
+export type OnSeatClick = (
+  seat: ILocationSeatDto,
+  section: ILocationSeatedSectionDto | ILocationSeatedSectionWithSeatsDto,
+) => void;
+export type OnStandingSectionClick = (
+  section: ILocationStandingSectionDto,
+) => void;
+
 interface ILocationSubdivisionSectionsInfoCtxPropsPart {
   seatedSections: (
     | ILocationSeatedSectionDto
@@ -41,6 +49,8 @@ interface ILocationSubdivisionSectionsInfoCtxPropsPart {
   subdivisionEntryData: ILocationSubdivisionSectionsInfoCtxSubdivisionEntryData | null;
   curLocationSubdivisionsInfo: ILocationsListSubdivisionInfo[];
   renderSectionTooltipExtra?: RenderSectionTooltipExtra;
+  onSeatClick?: OnSeatClick;
+  onStandingSectionClick?: OnStandingSectionClick;
 }
 
 export interface ILocationSubdivisionSectionsInfoCtxActiveSectionEntry {

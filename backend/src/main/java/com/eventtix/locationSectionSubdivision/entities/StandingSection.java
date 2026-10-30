@@ -1,7 +1,7 @@
 package com.eventtix.locationSectionSubdivision.entities;
 
 import com.eventtix.event.entities.EventSection;
-import com.eventtix.event.entities.Ticket;
+import com.eventtix.ticket.entities.Ticket;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

@@ -2,10 +2,9 @@ package com.eventtix.event;
 
 import com.eventtix.event.entities.Event;
 import com.eventtix.event.entities.EventSection;
-import com.eventtix.event.entities.Ticket;
-import com.eventtix.generic.SpecificationHelper;
+import com.eventtix.ticket.entities.Ticket;
 import com.eventtix.location.LocationSpec;
-import com.eventtix.location.dtos.CoordinatesDto;
+import com.eventtix.ticket.entities.TicketStatusEnum;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Point;
@@ -22,7 +21,7 @@ public class EventSpec {
                 return null;
             }
             String pattern = "%" + title.toLowerCase() + "%";
-            return cb.like(cb.lower(root.get("title")), pattern);
+            return cb.like(cb.lower(root.get("eventInformation").get("title")), pattern);
         };
     }
     public static Specification<Event> hasOrganizerLike(String organizer) {
@@ -31,7 +30,7 @@ public class EventSpec {
                 return null;
             }
             String pattern = "%" + organizer.toLowerCase() + "%";
-            return cb.like(cb.lower(root.get("organizer").get("name")), pattern);
+            return cb.like(cb.lower(root.get("eventInformation").get("organizer").get("name")), pattern);
         };
     }
     public static Specification<Event> hasStartDatetimeAfter(Instant startDatetimeFrom) {
@@ -107,8 +106,13 @@ public class EventSpec {
             ticketSubquery.where(
                     cb.and(
                         cb.equal(ticketRoot.get("event"), root),
-                        cb.not(
-                                ticketRoot.get("status").in("CANCELLED", "REFUNDED")
+                        cb.or(
+                                cb.equal(ticketRoot.get("ticketStatus").get("name"), TicketStatusEnum.PAID),
+                                cb.and(
+                                        cb.equal(ticketRoot.get("ticketStatus").get("name"), TicketStatusEnum.NOT_PAID),
+                                        cb.isNotNull(ticketRoot.get("reservedUntil")),
+                                        cb.greaterThan(ticketRoot.get("reservedUntil"), Instant.now())
+                                )
                         )
                     )
             );

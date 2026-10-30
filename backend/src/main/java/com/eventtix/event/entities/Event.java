@@ -1,5 +1,6 @@
 package com.eventtix.event.entities;
 
+import com.eventtix.event.exceptions.StandingSectionNotFoundWithinEventSectionsException;
 import com.eventtix.location.entities.Location;
 import com.eventtix.locationSectionSubdivision.entities.LocationSectionSubdivision;
 import jakarta.persistence.*;
@@ -11,6 +12,7 @@ import org.hibernate.annotations.DynamicInsert;
 
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -87,5 +89,35 @@ public class Event {
                 .mapToInt(EventSection::getMaxTicketsNumber)
                 .sum();
         return overallTicketsCount - reservedTicketsCount;
+    }
+
+    public long getEventStandingSectionAvailableTickets(int reservedSectionTicketsCount, long standingSectionId) {
+        var relatedEventSection = eventSections.stream()
+                .filter(eventSection -> eventSection.getStandingSection() != null && eventSection.getStandingSection().getId() == standingSectionId)
+                .findFirst()
+                .orElseThrow(()->new StandingSectionNotFoundWithinEventSectionsException(standingSectionId));
+
+        var overallStandingSectionTicketsCount = relatedEventSection.getMaxTicketsNumber();
+        return overallStandingSectionTicketsCount - reservedSectionTicketsCount;
+    }
+
+    public record EventSectionsTypesDistributionInfo(List<Long> eventStandingSectionIds, List<Long> eventSeatedSectionIds) {}
+    // In order to utilize this method it is required to fetch the event with its eventSections, and for each
+    // eventSection its seatedSection and standingSection.
+    public EventSectionsTypesDistributionInfo getEventSectionsTypesDistributionInfoForEventWithSectionsData() {
+        return new EventSectionsTypesDistributionInfo(
+                eventSections.stream()
+                        .filter(eventSection -> eventSection.getStandingSection() != null)
+                        .map(eventSection -> eventSection.getStandingSection().getId())
+                        .toList(),
+                eventSections.stream()
+                        .filter(eventSection -> eventSection.getSeatedSection() != null)
+                        .map(eventSection -> eventSection.getSeatedSection().getId())
+                        .toList()
+        );
+    }
+
+    public boolean isTheStatusValidForNewTicketsCreation() {
+        return eventStatus != null && eventStatus.getName().equals(EventStatusEnum.ACTIVE);
     }
 }

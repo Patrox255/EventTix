@@ -1,5 +1,6 @@
 package com.eventtix.event.dtos;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +19,7 @@ public class CreateEventSectionRequest {
     @DecimalMin(value = "0.0", inclusive = true, message = "Price cannot be negative")
     private BigDecimal price;
     @DecimalMin(value = "0.0", inclusive = true, message = "Discount cannot be negative")
+    @DecimalMax(value = "1", inclusive = true, message = "Discount cannot be greater than 1")
     private BigDecimal discount = BigDecimal.ZERO;
     // In case a null is provided then the value from the related section would be used.
     @Min(value = 1, message = "Max tickets number must be at least 1")

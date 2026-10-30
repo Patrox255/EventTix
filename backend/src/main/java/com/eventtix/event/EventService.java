@@ -1,13 +1,8 @@
 package com.eventtix.event;
 
 import com.eventtix.event.dtos.*;
-import com.eventtix.event.entities.Event;
-import com.eventtix.event.entities.EventInformation;
-import com.eventtix.event.entities.EventSection;
-import com.eventtix.event.entities.Organizer;
-import com.eventtix.event.exceptions.EventNotFoundException;
-import com.eventtix.event.exceptions.OrganizerNotFoundException;
-import com.eventtix.event.exceptions.UserDoesNotBelongToAnOrganizerException;
+import com.eventtix.event.entities.*;
+import com.eventtix.event.exceptions.*;
 import com.eventtix.generic.PageableHelper;
 import com.eventtix.generic.dtos.PageableResponse;
 import com.eventtix.location.GeometryService;
@@ -20,7 +15,8 @@ import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import com.eventtix.locationSectionSubdivision.exceptions.LocationSectionSubdivisionNotFoundException;
 import com.eventtix.locationSectionSubdivision.exceptions.NoLocationSubdivisionSectionFoundOfAnyTypeException;
-import com.eventtix.tickets.TicketsRepository;
+import com.eventtix.ticket.TicketRepository;
+import com.eventtix.ticket.entities.TicketStatusEnum;
 import com.eventtix.user.auth.AuthService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -28,10 +24,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
-
-import static java.util.stream.Collectors.toList;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +39,8 @@ public class EventService {
     private final StandingSectionRepository standingSectionRepository;
     private final GeometryService geometryService;
     private final AuthService authService;
-    private final TicketsRepository ticketsRepository;
+    private final TicketRepository ticketRepository;
+    private final EventStatusRepository eventStatusRepository;
 
     @Transactional
     public Event createEvent(CreateEventRequest request, UUID providedLocationId, Integer userId) {
@@ -64,7 +59,15 @@ public class EventService {
         var eventInformation = createEventInformation(request.getEventInformation(), relatedOrganizer);
         event.setEventInformation(eventInformation);
 
-        var eventSectionRelatedSectionsMap = getEventSectionRelatedSectionsMap(request.getEventSectionRequests(),
+        var eventStandingSectionIds = request.getEventSectionRequests().stream()
+                .map(CreateEventSectionRequest::getStandingSectionId)
+                .filter(Objects::nonNull)
+                .toList();
+        var eventSeatedSectionIds = request.getEventSectionRequests().stream()
+                .map(CreateEventSectionRequest::getSeatedSectionId)
+                .filter(Objects::nonNull)
+                .toList();
+        var eventSectionRelatedSectionsMap = getEventSectionRelatedSectionsMap(eventStandingSectionIds, eventSeatedSectionIds,
                 relatedLocationSubdivision.getId());
 
         var locationSectionSubdivisionId = relatedLocationSubdivision.getId();
@@ -108,14 +111,12 @@ public class EventService {
             return seatedSectionsMap.get(id);
         }
     }
-    private EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(List<CreateEventSectionRequest> eventSectionRequests,
+    public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(List<Long> eventStandingSectionIds, List<Long> eventSeatedSectionIds,
                                                                              Long locationSectionSubdivisionId) {
-        var eventSectionRequestStandingSectionIds = eventSectionRequests.stream()
-                .map(CreateEventSectionRequest::getStandingSectionId)
+        var eventSectionRequestStandingSectionIds = eventStandingSectionIds.stream()
                 .filter(Objects::nonNull)
                 .toList();
-        var eventSectionRequestSeatedSectionIds = eventSectionRequests.stream()
-                .map(CreateEventSectionRequest::getSeatedSectionId)
+        var eventSectionRequestSeatedSectionIds = eventSeatedSectionIds.stream()
                 .filter(Objects::nonNull)
                 .toList();
         var relatedStandingSections = standingSectionRepository.findAllByIdAndLocationSectionSubdivisionId(eventSectionRequestStandingSectionIds,
@@ -128,6 +129,17 @@ public class EventService {
         relatedSeatedSections.forEach(section->relatedSeatedSectionsIdMap.put(section.getId(), section));
         return new EventSectionRelatedSectionsMap(relatedStandingSectionsIdMap, relatedSeatedSectionsIdMap);
     }
+    // Only use this method when the event has been fetched with its eventSections, and for each eventSection
+    // its seatedSection and standingSection.
+    public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(Event event) {
+        var eventSectionsDistribution = event.getEventSectionsTypesDistributionInfoForEventWithSectionsData();
+        return getEventSectionRelatedSectionsMap(eventSectionsDistribution, event.getLocationSectionSubdivision().getId());
+    }
+    public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(Event.EventSectionsTypesDistributionInfo eventSectionsTypesDistributionInfo,
+                                                                            Long locationSectionSubdivisionId) {
+        return getEventSectionRelatedSectionsMap(eventSectionsTypesDistributionInfo.eventStandingSectionIds(),
+                eventSectionsTypesDistributionInfo.eventSeatedSectionIds(), locationSectionSubdivisionId);
+    }
 
     @Transactional
     public EventSection createEventSection(CreateEventSectionRequest request, Long locationSectionSubdivisionId,
@@ -138,28 +150,32 @@ public class EventService {
         // map should be created once and passed to this method.
         if (eventSectionRelatedSectionsMap == null) {
             eventSectionRelatedSectionsMap = getEventSectionRelatedSectionsMap(
-                    List.of(request), locationSectionSubdivisionId
+                    List.of(request.getStandingSectionId()), List.of(request.getSeatedSectionId()), locationSectionSubdivisionId
             );
         }
 
-        var relatedStandingSection = eventSectionRelatedSectionsMap.getStandingSectionById(request.getStandingSectionId());
-        var relatedSeatedSection = eventSectionRelatedSectionsMap.getSeatedSectionById(request.getSeatedSectionId());
-        if (relatedStandingSection == null && relatedSeatedSection == null) {
-            String relatedSectionName = null;
-
-            if (request.getStandingSectionId() != null) {
-                relatedSectionName = standingSectionRepository.findById(request.getStandingSectionId())
-                        .map(section -> "Standing section with ID " + section.getId() + " and name " + section.getName())
-                        .orElse(null);
-            } else if (request.getSeatedSectionId() != null) {
-                relatedSectionName = seatedSectionRepository.findById(request.getSeatedSectionId())
-                        .map(section -> "Seated section with ID " + section.getId() + " and name " + section.getName())
-                        .orElse(null);
+        StandingSection relatedStandingSection = null;
+        SeatedSection relatedSeatedSection = null;
+        if (request.getStandingSectionId() != null) {
+            var res = validateWhetherStandingSectionBelongsToEventSection(
+                    eventSectionRelatedSectionsMap,
+                    request.getStandingSectionId(),
+                    true
+            );
+            if (res.isValid()) {
+                relatedStandingSection = res.standingSection();
             }
-
-            if (relatedSectionName == null)
-                throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
-            throw new NoLocationSubdivisionSectionFoundOfAnyTypeException(relatedSectionName);
+        } else if (request.getSeatedSectionId() != null) {
+            var res = validateWhetherSeatedSectionBelongsToEventSection(
+                    eventSectionRelatedSectionsMap,
+                    request.getSeatedSectionId(),
+                    true
+            );
+            if (res.isValid()) {
+                relatedSeatedSection = res.seatedSection();
+            }
+        } else {
+            throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
         }
 
         Integer maxTicketsNumber = null;
@@ -177,6 +193,51 @@ public class EventService {
             eventSection.setStandingSection(relatedStandingSection);
         }
         return eventSection;
+    }
+
+    record EventSectionSeatedSectionValidationResult(boolean isValid, SeatedSection seatedSection) {}
+    record EventSectionStandingSectionValidationResult(boolean isValid, StandingSection standingSection) {}
+
+    public EventSectionStandingSectionValidationResult validateWhetherStandingSectionBelongsToEventSection(
+            EventSectionRelatedSectionsMap sectionsMap,
+            long standingSectionId,
+            boolean throwExceptionIfNotFound
+    ) {
+        var relatedStandingSection = sectionsMap.getStandingSectionById(standingSectionId);
+        if (relatedStandingSection == null) {
+            var relatedSectionName = standingSectionRepository.findById(standingSectionId)
+                    .map(section -> "Standing section with ID " + section.getId() + " and name " + section.getName())
+                    .orElse(null);
+
+            if (throwExceptionIfNotFound) {
+                if (relatedSectionName == null)
+                    throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
+                throw new NoLocationSubdivisionSectionFoundOfAnyTypeException(relatedSectionName);
+            }
+            return new EventSectionStandingSectionValidationResult(false, null);
+        }
+        return new EventSectionStandingSectionValidationResult(true, relatedStandingSection);
+    }
+
+    public EventSectionSeatedSectionValidationResult validateWhetherSeatedSectionBelongsToEventSection(
+            EventSectionRelatedSectionsMap sectionsMap,
+            long seatedSectionId,
+            boolean throwExceptionIfNotFound
+    ) {
+        var relatedSeatedSection = sectionsMap.getSeatedSectionById(seatedSectionId);
+        if (relatedSeatedSection == null) {
+            var relatedSectionName = seatedSectionRepository.findById(seatedSectionId)
+                    .map(section -> "Seated section with ID " + section.getId() + " and name " + section.getName())
+                    .orElse(null);
+
+            if (throwExceptionIfNotFound) {
+                if (relatedSectionName == null)
+                    throw new NoLocationSubdivisionSectionFoundOfAnyTypeException();
+                throw new NoLocationSubdivisionSectionFoundOfAnyTypeException(relatedSectionName);
+            }
+            return new EventSectionSeatedSectionValidationResult(false, null);
+        }
+        return new EventSectionSeatedSectionValidationResult(true, relatedSeatedSection);
     }
 
     public PageableResponse<SearchResultsEventDto> getEvents(GetEventsRequest request, Pageable pageable) {
@@ -209,8 +270,24 @@ public class EventService {
     }
 
     public long getEventAvailableTickets(Event eventWithSectionsData) {
-        var reservedTicketsCount = ticketsRepository.countReservedTicketsByEventId(eventWithSectionsData.getId());
+        var reservedTicketsCount = ticketRepository.countReservedTicketsByEventId(
+                eventWithSectionsData.getId(),
+                TicketStatusEnum.PAID,
+                TicketStatusEnum.NOT_PAID,
+                Instant.now()
+        );
         return eventWithSectionsData.getAvailableTickets(reservedTicketsCount);
+    }
+
+    public long getEventStandingSectionAvailableTickets(Event eventWithSectionsData, long standingSectionId) {
+        var reservedTicketsCount = ticketRepository.countReservedTicketsByEventStandingSectionId(
+                eventWithSectionsData.getId(),
+                standingSectionId,
+                TicketStatusEnum.PAID,
+                TicketStatusEnum.NOT_PAID,
+                Instant.now()
+        );
+        return eventWithSectionsData.getEventStandingSectionAvailableTickets(reservedTicketsCount, standingSectionId);
     }
 
     public EventDetailsDto getEventDetails(UUID eventId) {
@@ -219,5 +296,18 @@ public class EventService {
         var eventMapped = eventMapper.toEventDetailsDto(event);
         eventMapped.setTicketsAvailable(getEventAvailableTickets(event));
         return eventMapped;
+    }
+
+    public EventStatus getEventStatusEntity(EventStatusEnum eventStatusEnum) {
+        return eventStatusRepository.findByName(eventStatusEnum)
+                .orElseThrow(()->new EventStatusNotFoundException(eventStatusEnum));
+    }
+
+    public void checkEventStatusForNewTicket(UUID eventId) {
+        var invalidEventStatusTitlesList = eventRepository.getTitlesOfEventsNotAllowingForNewTicketsByEventIds(
+                List.of(eventId), EventStatusEnum.ACTIVE);
+        if (!invalidEventStatusTitlesList.isEmpty()) {
+            throw new EventStatusDoesNotAllowForNewTicketsException(invalidEventStatusTitlesList.getFirst());
+        }
     }
 }

@@ -2,6 +2,7 @@ import { getValidatedGridCellsAgainstGridDefinition } from "@/lib/utils";
 import type {
   ILocationGridDefinition,
   ILocationSeatedSectionDto,
+  ILocationStandingSectionDto,
   ILocationUnknownSection,
 } from "@/lib/zodValidationSchemas";
 import {
@@ -39,6 +40,9 @@ export default function LocationSubdivisionGridContainer({
     highlightedGridCellEntry,
     setHighlightedGridCellEntry,
     selectedSectionEntry,
+    curSeatedSectionSeatsData,
+    onSeatClick,
+    onStandingSectionClick,
   } = useContext(LocationSubdivisionSectionsInfoCtx);
 
   const {
@@ -46,6 +50,7 @@ export default function LocationSubdivisionGridContainer({
     setDialogInformation,
     setLocationCellsDrawingMode,
     setSeatedSectionRenderMode,
+    seatedSectionRenderMode,
   } = useContext(LocationSubdivisionCreateCtx);
   const isEditingSubdivision = curCreatedSubdivisionIndex !== null;
 
@@ -109,6 +114,28 @@ export default function LocationSubdivisionGridContainer({
           return;
         }
 
+        if (!isEditingSubdivision && selectedSectionEntry) {
+          if (
+            selectedSectionEntry.type ===
+              LocationSubdivisionSectionsType.SEATED &&
+            seatedSectionRenderMode === SeatedSectionRenderMode.SEATS &&
+            highlightedGridCellEntry
+          ) {
+            const seat = curSeatedSectionSeatsData?.find(
+              (s) =>
+                s.coordinateX === highlightedGridCellEntry.x &&
+                s.coordinateY === highlightedGridCellEntry.y,
+            );
+            if (seat) {
+              onSeatClick?.(
+                seat,
+                selectedSectionEntry.section as ILocationSeatedSectionDto,
+              );
+            }
+          }
+          return;
+        }
+
         if (isEditingSubdivision && !activeSectionEntry?.section) {
           setDialogInformation({
             mode: "create-new-section-type",
@@ -122,9 +149,13 @@ export default function LocationSubdivisionGridContainer({
         // When we are not in editing mode there is no need to select a standing section.
         if (
           !isEditingSubdivision &&
-          activeSectionEntry.type !== LocationSubdivisionSectionsType.SEATED
-        )
+          activeSectionEntry.type === LocationSubdivisionSectionsType.STANDING
+        ) {
+          onStandingSectionClick?.(
+            activeSectionEntry.section as ILocationStandingSectionDto,
+          );
           return;
+        }
 
         const relatedSection =
           activeSectionEntry.section as ILocationUnknownSection;

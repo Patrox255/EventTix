@@ -41,4 +41,10 @@ public interface EventMapper {
     OrganizerDto toOrganizerDto(Organizer organizer);
     @Mapping(target = "effectivePrice", expression = "java(eventSection.getEffectivePrice().amount())")
     EventSectionDetailsDto toEventSectionDetailsDto(EventSection eventSection);
+
+    @Mapping(target = "eventStatus", expression = "java(event.getEventStatus().getName())")
+    @Mapping(target="locationData", source = "location")
+    @Mapping(target = "title", expression = "java(event.getEventInformation().getTitle())")
+    @Mapping(target = "organizer", expression = "java(event.getEventInformation().getOrganizer().getName())")
+    CheckoutTicketEventDetailsDto toCheckoutTicketEventDetailsDto(Event event);
 }

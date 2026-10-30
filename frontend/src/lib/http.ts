@@ -9,8 +9,10 @@ import type {
 } from "./zodValidationSchemas";
 import type {
   CreateLocationSectionSubdivisionRequest,
+  CreateTicketRequest,
   EventDetailsDto,
   LoginUserRequest,
+  TicketDto,
 } from "@/generated/api/types";
 import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
 
@@ -238,3 +240,10 @@ export const getEvent = async (eventId: string, signal: AbortSignal) => {
   const data = await api.get<EventDetailsDto>(`/events/${eventId}`, { signal });
   return data.data;
 };
+
+export const addTicketToCart = async (req: CreateTicketRequest) => {
+  await api.post("/tickets/add-to-cart", req);
+};
+
+export const getCart = async (signal: AbortSignal) =>
+  (await api.get<TicketDto[]>("/tickets/cart", { signal })).data;

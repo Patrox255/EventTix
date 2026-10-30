@@ -31,6 +31,8 @@ import LocationSubdivisionGridSection from "./LocationSubdivisionGridSection";
 import LocationSubdivisionSectionsInfoCtxProvider, {
   LocationSubdivisionSectionsInfoCtx,
   LocationSubdivisionSectionsType,
+  type OnSeatClick,
+  type OnStandingSectionClick,
   type RenderSectionTooltipExtra,
 } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import {
@@ -1135,6 +1137,8 @@ type LocationModeProps = {
   subdivision?: never;
   hideSelect?: boolean;
   renderSectionTooltipExtra?: never;
+  onSeatClick?: never;
+  onStandingSectionClick?: never;
 };
 
 type SubdivisionModeProps = {
@@ -1142,6 +1146,8 @@ type SubdivisionModeProps = {
   location?: never;
   hideSelect?: never;
   renderSectionTooltipExtra?: RenderSectionTooltipExtra;
+  onSeatClick?: OnSeatClick;
+  onStandingSectionClick?: OnStandingSectionClick;
 };
 
 export type LocationSubdivisionProps = LocationModeProps | SubdivisionModeProps;
@@ -1149,9 +1155,13 @@ export type LocationSubdivisionProps = LocationModeProps | SubdivisionModeProps;
 function StandaloneSubdivisionView({
   subdivision,
   renderSectionTooltipExtra,
+  onSeatClick,
+  onStandingSectionClick,
 }: {
   subdivision: ILocationSectionSubdivisionDto;
   renderSectionTooltipExtra?: RenderSectionTooltipExtra;
+  onSeatClick?: OnSeatClick;
+  onStandingSectionClick?: OnStandingSectionClick;
 }) {
   const subdivisionGridDefinitionDimensions: ILocationGridDefinition = {
     x: subdivision.gridDefinition.x,
@@ -1169,6 +1179,8 @@ function StandaloneSubdivisionView({
         }}
         curLocationSubdivisionsInfo={[]}
         renderSectionTooltipExtra={renderSectionTooltipExtra}
+        onSeatClick={onSeatClick}
+        onStandingSectionClick={onStandingSectionClick}
       >
         <LocationSubdivisionInner
           subdivisionGridDefinitionDimensions={
@@ -1286,6 +1298,8 @@ export default function LocationSubdivision(props: LocationSubdivisionProps) {
       <StandaloneSubdivisionView
         subdivision={props.subdivision}
         renderSectionTooltipExtra={props.renderSectionTooltipExtra}
+        onSeatClick={props.onSeatClick}
+        onStandingSectionClick={props.onStandingSectionClick}
       />
     );
   }

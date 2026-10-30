@@ -1,5 +1,7 @@
-package com.eventtix.event.entities;
+package com.eventtix.ticket.entities;
 
+import com.eventtix.event.entities.Event;
+import com.eventtix.generic.Money;
 import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import com.eventtix.user.entities.User;
@@ -9,6 +11,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -17,7 +20,7 @@ import java.util.UUID;
 @Table(name = "ticket")
 public class Ticket {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
     private UUID id;
 
@@ -37,13 +40,11 @@ public class Ticket {
     @JoinColumn(name = "event_id")
     private Event event;
 
-    // PAID, NOT_PAID - means the ticket is reserved but not paid yet,
-    // CANCELLED, REFUNDED - means the ticket is no longer valid for entry
     // TODO: Managing the duration of the ticket reservation and automatically changing the status to CANCELLED if not
     //  paid within a certain time frame
-    @ColumnDefault("'NOT_PAID'")
-    @Column(name = "status")
-    private String status;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id")
+    private TicketStatus ticketStatus;
 
     @ColumnDefault("0.00")
     @Column(name = "price")
@@ -53,4 +54,13 @@ public class Ticket {
     @Column(name = "discount")
     private BigDecimal discount;
 
+    @Column(name = "reserved_until")
+    private Instant reservedUntil;
+
+    @Column(name = "created_at", updatable = false, insertable = false)
+    private Instant createdAt;
+
+    public Money getEffectivePrice() {
+        return Money.of(price).applyDiscount(discount);
+    }
 }

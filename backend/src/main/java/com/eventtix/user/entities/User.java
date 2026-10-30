@@ -1,11 +1,13 @@
 package com.eventtix.user.entities;
 
 import com.eventtix.locationSectionSubdivision.entities.LocationSectionSubdivision;
+import com.eventtix.order.entities.Order;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.List;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -35,4 +37,7 @@ public class User {
 
     @OneToMany(mappedBy = "creator")
     private List<LocationSectionSubdivision> createdSectionSubdivisions;
+
+    @OneToMany(mappedBy = "user")
+    private Set<Order> orders;
 }

@@ -1,0 +1,79 @@
+package com.eventtix.ticket;
+
+import com.eventtix.ticket.dtos.TicketDto;
+import com.eventtix.ticket.entities.Ticket;
+import com.eventtix.ticket.entities.TicketStatusEnum;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface TicketRepository extends JpaRepository<Ticket, UUID> {
+    @Query("""
+        SELECT COUNT(t) FROM Ticket t
+        WHERE t.event.id = :eventId AND 
+        (
+            t.ticketStatus.name = :paidStatus 
+            OR (t.ticketStatus.name = :notPaidStatus AND t.reservedUntil is not null AND t.reservedUntil > :currentTime)
+        )
+    """)
+    int countReservedTicketsByEventId(UUID eventId, TicketStatusEnum paidStatus, TicketStatusEnum notPaidStatus, Instant currentTime);
+    @Query("""
+        SELECT COUNT(t) FROM Ticket t
+        WHERE t.event.id = :eventId AND t.standingSection.id = :standingSectionId AND 
+        (
+            t.ticketStatus.name = :paidStatus 
+            OR (t.ticketStatus.name = :notPaidStatus AND t.reservedUntil is not null AND t.reservedUntil > :currentTime)
+        )   
+    """)
+    int countReservedTicketsByEventStandingSectionId(UUID eventId, long standingSectionId, TicketStatusEnum paidStatus,
+                                                            TicketStatusEnum notPaidStatus, Instant currentTime);
+    @Query("""
+        SELECT t FROM Ticket t
+        WHERE t.user.id = :userId AND t.ticketStatus.name = :ticketStatus
+    """)
+    List<Ticket> findByUserIdAndTicketStatus_Name(int userId, TicketStatusEnum ticketStatus);
+    @Query("""
+        SELECT t FROM Ticket t
+        WHERE t.user.id = :userId AND t.ticketStatus.name = :ticketStatus
+        ORDER BY t.createdAt DESC
+    """)
+    @EntityGraph(attributePaths = {
+            "seat",
+            "seat.seatedSection",
+            "standingSection",
+            "event",
+            "event.location",
+            "event.eventStatus",
+            "event.eventInformation",
+            "event.eventInformation.organizer",
+            "ticketStatus"
+    })
+    List<Ticket> findByUserIdAndTicketStatus_Name_ForTicketDto(int userId, TicketStatusEnum ticketStatus);
+    @Query("""
+        SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Ticket t
+        WHERE t.event.id = :eventId AND t.seat.id = :seatId AND 
+        (
+            t.ticketStatus.name = :paidStatus 
+            OR (t.ticketStatus.name = :notPaidStatus AND t.reservedUntil is not null AND t.reservedUntil > :currentTime)
+        )       
+    """)
+    boolean hasTheSeatBeenReserved(UUID eventId, long seatId, TicketStatusEnum paidStatus,
+                                          TicketStatusEnum notPaidStatus, Instant currentTime);
+    @Query("""
+        SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Ticket t
+        WHERE t.event.id = :eventId AND t.seat.id = :seatId AND t.user.id = :userId
+    """)
+    boolean hasUserATicketForSeat(UUID eventId, long seatId, int userId);
+
+    @Query("""
+        SELECT t FROM Ticket t
+        WHERE t.event.id = :eventId AND t.seat.id = :seatId
+    """)
+    Optional<Ticket> findByEventIdAndSeatId(@Param("eventId") UUID eventId, @Param("seatId") long seatId);
+}

@@ -23,6 +23,7 @@ export type CreateEventSectionRequest = {
     price: number;
     /**
      * @minLength 0
+     * @maxLength 1
      * @type number
     */
     discount: number;

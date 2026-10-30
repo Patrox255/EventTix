@@ -29,12 +29,7 @@ import {
   type IQueryClientMeta,
   type tanstackBackendErrorType,
 } from "@/lib/http";
-import {
-  extractErrorData,
-  formatDateTime,
-  formatPrice,
-  toUsdPrice,
-} from "@/lib/utils";
+import { extractErrorData, formatDateTime, toUsdPrice } from "@/lib/utils";
 import { toast } from "sonner";
 import type {
   EventDetailsDto,
@@ -42,10 +37,15 @@ import type {
 } from "@/generated/api/types";
 import { getEventByIdQueryKey } from "@/lib/queryKeys";
 import { Badge } from "@/components/ui/badge";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { getSectionKey, mapEventToSubdivision } from "@/lib/eventUtils";
-import type { RenderSectionTooltipExtra } from "@/store/LocationSubdivisionSectionsInfoCtx";
+import type {
+  OnSeatClick,
+  OnStandingSectionClick,
+  RenderSectionTooltipExtra,
+} from "@/store/LocationSubdivisionSectionsInfoCtx";
 import LocationSubdivision from "@/components/location/LocationSubdivision";
+import type { AddToCartTarget } from "@/components/cart/AddToCartDialog";
 
 function EventSectionPriceInfo({
   eventSection,
@@ -77,6 +77,7 @@ function EventSectionPriceInfo({
 export default function EventPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
+  const [cartTarget, setCartTarget] = useState<AddToCartTarget | null>(null);
 
   const {
     data: event,
@@ -116,6 +117,32 @@ export default function EventPage() {
     navigator.clipboard.writeText(window.location.href);
     toast.success("Event link copied to clipboard!");
   };
+
+  const handleSeatClick = useCallback<OnSeatClick>(
+    (seat, section) =>
+      setCartTarget({
+        kind: "seat",
+        seat,
+        section,
+        eventSection:
+          eventSubdivisionMapped?.eventSectionsByKey[
+            getSectionKey("seated", section.id)
+          ],
+      }),
+    [eventSubdivisionMapped],
+  );
+  const handleStandingClick = useCallback<OnStandingSectionClick>(
+    (section) =>
+      setCartTarget({
+        kind: "standing",
+        section,
+        eventSection:
+          eventSubdivisionMapped?.eventSectionsByKey[
+            getSectionKey("standing", section.id)
+          ],
+      }),
+    [eventSubdivisionMapped],
+  );
 
   if (isLoading) {
     return (
