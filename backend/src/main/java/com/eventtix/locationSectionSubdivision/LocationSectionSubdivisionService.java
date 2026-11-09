@@ -14,7 +14,7 @@ import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.SeatedSection;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import com.eventtix.locationSectionSubdivision.exceptions.*;
-import com.eventtix.user.UserNotFoundException;
+import com.eventtix.user.exceptions.UserNotFoundException;
 import com.eventtix.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;

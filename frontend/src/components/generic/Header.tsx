@@ -3,11 +3,13 @@ import { logoutSuccess } from "@/lib/auth";
 import { useMutation } from "@tanstack/react-query";
 import { logout } from "@/lib/http";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShoppingCart } from "lucide-react";
 import FunctionalButton from "./FunctionalButton";
-import { router } from "@/main";
+import { RoutePath, router } from "@/main";
 // import { getDecodedUser } from "@/lib/jwtPayloadDecoder";
 import { useAppSelector } from "@/store/redux";
+import { useCart } from "@/hooks/cart/useCart";
+import { Badge } from "../ui/badge";
 
 // const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
 
@@ -19,6 +21,8 @@ export default function Header() {
   //   retry: false,
   // });
   const curUser = useAppSelector((state) => state.AccessToken.userInfo);
+  const { data: cartTickets } = useCart();
+  const cartCount = cartTickets?.length ?? 0;
 
   const { mutate: logoutMutation, isPending } = useMutation({
     mutationFn: logout,
@@ -69,7 +73,29 @@ export default function Header() {
               </FunctionalButton>
             ) : (
               <article className="user-info flex flex-row justify-center items-center gap-4">
-                <h2>{curUser.username}</h2>
+                <FunctionalButton
+                  variant="ghost"
+                  size="icon"
+                  className="relative"
+                  aria-label={`Cart, ${cartCount} tickets`}
+                  onClick={() => router.navigate("/cart")}
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                  {cartCount > 0 && (
+                    <Badge className="absolute -top-1 -right-1 h-5 min-w-5 justify-center rounded-full px-1 text-[10px]">
+                      {cartCount}
+                    </Badge>
+                  )}
+                </FunctionalButton>
+                <FunctionalButton
+                  variant="ghost"
+                  onClick={() =>
+                    router.navigate(`/${RoutePath.BILLING_DETAILS}`)
+                  }
+                  className="font-semibold text-base px-2"
+                >
+                  {curUser.username}
+                </FunctionalButton>
                 <FunctionalButton
                   onClick={() => logoutMutation()}
                   disabled={isPending}

@@ -29,7 +29,8 @@ public interface EventRepository extends JpaRepository<Event, UUID>, JpaSpecific
     @EntityGraph(attributePaths = {
         "eventSections",
         "eventSections.seatedSection",
-        "eventSections.standingSection"
+        "eventSections.standingSection",
+        "eventInformation",
     })
     Optional<Event> findForTicketsManagementById(UUID id);
     @Query("""

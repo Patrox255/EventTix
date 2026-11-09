@@ -6,12 +6,11 @@
 import * as z from 'zod'
 import { createEventInformationRequestSchema } from './createEventInformationRequestSchema'
 import { createEventSectionRequestSchema } from './createEventSectionRequestSchema'
-import { eventStatusSchema } from './eventStatusSchema'
 
 export const createEventRequestSchema = z.object({
   startDatetime: z.iso.datetime(),
   endDatetime: z.iso.datetime(),
-  eventStatus: eventStatusSchema,
+  eventStatusEnum: z.enum(['DRAFT', 'ACTIVE', 'ON_HOLD', 'CANCELLED', 'COMPLETED']),
   locationSectionSubdivisionId: z.coerce.bigint(),
   organizerId: z.uuid(),
   eventInformation: createEventInformationRequestSchema,

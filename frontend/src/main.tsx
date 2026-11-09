@@ -14,6 +14,24 @@ import NotFound from "./pages/NotFound.tsx";
 import Location from "./pages/Location.tsx";
 import Events from "./pages/Events.tsx";
 import EventPage from "./pages/Event.tsx";
+import Cart from "./pages/Cart.tsx";
+import BillingDetails from "./components/billing-details/BillingDetails.tsx";
+import BillingDetailsEdit from "./components/billing-details/BillingDetailsEdit.tsx";
+import Checkout from "./pages/Checkout.tsx";
+
+export const RoutePath = {
+  LOGIN: "login",
+  LOCATIONS: "locations",
+  LOCATION: "locations/:locationId",
+  EVENTS: "events",
+  EVENT: "events/:eventId",
+  CART: "cart",
+  BILLING_DETAILS: "profile/billing",
+  BILLING_DETAILS_NEW: "profile/billing/new",
+  BILLING_DETAILS_EDIT: "profile/billing/:id/edit",
+  CHECKOUT: "checkout",
+};
+export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath];
 
 export const router = createBrowserRouter([
   {
@@ -26,24 +44,44 @@ export const router = createBrowserRouter([
     ),
     children: [
       {
-        path: "login",
+        path: RoutePath.LOGIN,
         element: <Login />,
       },
       {
-        path: "locations",
+        path: RoutePath.LOCATIONS,
         element: <Locations />,
       },
       {
-        path: "locations/:locationId",
+        path: RoutePath.LOCATION,
         element: <Location />,
       },
       {
-        path: "events",
+        path: RoutePath.EVENTS,
         element: <Events />,
       },
       {
-        path: "events/:eventId",
+        path: RoutePath.EVENT,
         element: <EventPage />,
+      },
+      {
+        path: RoutePath.CART,
+        element: <Cart />,
+      },
+      {
+        path: RoutePath.BILLING_DETAILS,
+        element: <BillingDetails />,
+      },
+      {
+        path: RoutePath.BILLING_DETAILS_NEW,
+        element: <BillingDetailsEdit />,
+      },
+      {
+        path: RoutePath.BILLING_DETAILS_EDIT,
+        element: <BillingDetailsEdit />,
+      },
+      {
+        path: RoutePath.CHECKOUT,
+        element: <Checkout />,
       },
     ],
   },

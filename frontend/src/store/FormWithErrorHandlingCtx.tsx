@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import ErrorAlert from "@/components/generic/ErrorAlert";
+import { INPUT_LABEL_CHECKBOX_CHECKED_STRING } from "@/components/generic/InputLabel";
 import type { ApiErrorData } from "@/lib/http";
 import {
   createContext,
@@ -70,6 +71,58 @@ const DefaultFormErrorComponent = ({ error }: { error: mainErrorType }) => (
     title={error || "An error occurred"}
   />
 );
+
+/**
+ * This function preapres formData inside function passed to FormWithErrorHandling onSubmit prop for submission to backend.
+ * It is intended to change all of the checkbox fields to boolean values, since FormDataEntryValue is always a string.
+ */
+export const prepareCheckBoxFieldsForFormSubmission = <
+  TData extends Record<string, FormDataEntryValue>,
+  TCheckBoxKeys extends keyof TData,
+>(
+  formData: TData,
+  checkBoxFields: TCheckBoxKeys[],
+): Omit<TData, TCheckBoxKeys> & Record<TCheckBoxKeys, boolean> => {
+  const result: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(formData)) {
+    if (checkBoxFields.includes(key as TCheckBoxKeys)) {
+      result[key] = value === INPUT_LABEL_CHECKBOX_CHECKED_STRING;
+    } else {
+      result[key] = value;
+    }
+  }
+
+  return result as Omit<TData, TCheckBoxKeys> & Record<TCheckBoxKeys, boolean>;
+};
+
+/**
+ * This function prepares forced field values for form rendering in terms of checkbox fields.
+ * As forced field values are required to be strings, this function converts incoming boolean values to the string "on" for
+ * checked checkboxes and an empty string for unchecked checkboxes, which is then appropriately handled within the InputLabel component if
+ * its type is "checkbox".
+ */
+export const prepareForcedFieldValsForFormRenderingInTermsOfCheckboxFields: <
+  TKey extends string,
+>(
+  defaultValues: Record<TKey, string | boolean>,
+  checkBoxFields: string[],
+) => Record<string, string> = (defaultValues, checkBoxFields) => {
+  const result: Record<string, string> = {};
+
+  for (const [key, value] of Object.entries(defaultValues)) {
+    if (checkBoxFields.includes(key)) {
+      result[key] =
+        typeof value === "boolean" && value === true
+          ? INPUT_LABEL_CHECKBOX_CHECKED_STRING
+          : "";
+    } else {
+      result[key] = value as string;
+    }
+  }
+
+  return result;
+};
 
 export default function FormWithErrorHandlingCtxProvider({
   apiError,

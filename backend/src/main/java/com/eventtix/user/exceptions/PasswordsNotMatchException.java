@@ -1,4 +1,4 @@
-package com.eventtix.user;
+package com.eventtix.user.exceptions;
 
 import com.eventtix.generic.exceptions.FriendlyException;
 import org.springframework.http.HttpStatus;

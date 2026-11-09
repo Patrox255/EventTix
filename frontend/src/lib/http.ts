@@ -1,17 +1,27 @@
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 import { api } from "@/lib/axios";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { extractErrorData, getValidNumberFromStrOrNull } from "./utils";
+import {
+  extractErrorData,
+  getValidNumberFromStrOrNull,
+  timeout,
+} from "./utils";
 import type { AxiosError } from "axios";
 import type {
   ILocationSeatedSectionWithSeatsDto,
   ILocationSectionSubdivisionDto,
 } from "./zodValidationSchemas";
 import type {
+  CheckoutRequest,
+  CheckoutResponse,
   CreateLocationSectionSubdivisionRequest,
+  CreateOrderBillingDetailsRequest,
   CreateTicketRequest,
   EventDetailsDto,
   LoginUserRequest,
+  OrderBillingDetailsDto,
+  OrderBillingDetailsListItemDto,
   TicketDto,
 } from "@/generated/api/types";
 import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
@@ -247,3 +257,74 @@ export const addTicketToCart = async (req: CreateTicketRequest) => {
 
 export const getCart = async (signal: AbortSignal) =>
   (await api.get<TicketDto[]>("/tickets/cart", { signal })).data;
+
+export interface IGetOrderBillingDetailsListFiltersSerialized
+  extends
+    Record<string, string>,
+    IPageableResourceSearchFiltersSerializedBase {}
+
+export type IGetOrderBillingDetailsListResult =
+  PageableResponse<OrderBillingDetailsListItemDto>;
+export const getOrderBillingDetailsList = async ({
+  filters,
+  signal,
+}: {
+  filters: IGetOrderBillingDetailsListFiltersSerialized;
+  signal: AbortSignal;
+}) => {
+  const params = createSearchParams(filters);
+  const data = await api.get<IGetOrderBillingDetailsListResult>(
+    "/users/me/billing-details",
+    { params, signal },
+  );
+  return data?.data;
+};
+
+export type IGetOrderBillingDetailsByIdResult = OrderBillingDetailsDto;
+export const getOrderBillingDetailsById = async (
+  id: string,
+  signal: AbortSignal,
+) => {
+  const data = await api.get<IGetOrderBillingDetailsByIdResult>(
+    `/users/me/billing-details/${id}`,
+    {
+      signal,
+    },
+  );
+  return data?.data;
+};
+
+export const createOrderBillingDetails = async (
+  data: CreateOrderBillingDetailsRequest,
+) => {
+  await timeout(5000);
+  await api.post("/users/me/billing-details", data);
+};
+
+export interface IUpdateOrderBillingDetailsRequest {
+  id: string;
+  data: CreateOrderBillingDetailsRequest;
+}
+export const updateOrderBillingDetails = async ({
+  id,
+  data,
+}: IUpdateOrderBillingDetailsRequest) => {
+  await api.put(`/users/me/billing-details/${id}`, data);
+};
+
+export const deleteOrderBillingDetails = async (id: string) => {
+  await api.delete(`/users/me/billing-details/${id}`);
+};
+
+export const setDefaultOrderBillingDetails = async (id: string) => {
+  await api.patch(`/users/me/billing-details/${id}/default`);
+};
+
+export const reserveCart = async () => {
+  await api.post("/tickets/cart/reservation");
+};
+
+export const checkoutOrder = async (data: CheckoutRequest) => {
+  const res = await api.post<CheckoutResponse>("/orders/checkout", data);
+  return res?.data;
+};

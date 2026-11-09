@@ -1,13 +1,26 @@
 package com.eventtix.user;
 
+import com.eventtix.generic.dtos.PageableResponse;
+import com.eventtix.orderBillingDetails.OrderBillingDetailsMapper;
+import com.eventtix.orderBillingDetails.OrderBillingDetailsRepository;
+import com.eventtix.orderBillingDetails.OrderBillingDetailsSpec;
+import com.eventtix.orderBillingDetails.dtos.CreateOrderBillingDetailsRequest;
+import com.eventtix.orderBillingDetails.dtos.OrderBillingDetailsDto;
+import com.eventtix.orderBillingDetails.dtos.OrderBillingDetailsListItemDto;
 import com.eventtix.user.auth.*;
-import com.eventtix.user.dtos.RegisterUserRequest;
-import com.eventtix.user.dtos.RegisterUserResult;
+import com.eventtix.user.dtos.*;
+import com.eventtix.orderBillingDetails.entities.OrderBillingDetails;
 import com.eventtix.user.entities.Role;
 import com.eventtix.user.entities.RoleEnum;
 import com.eventtix.user.entities.User;
+import com.eventtix.user.exceptions.CouldNotFindRelatedUserEntityUponAuthException;
+import com.eventtix.orderBillingDetails.exceptions.OrderBillingDetailsNotFoundException;
+import com.eventtix.user.exceptions.PasswordsNotMatchException;
+import com.eventtix.user.exceptions.UserAlreadyExistsException;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +34,8 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RoleRepository roleRepository;
+    private final OrderBillingDetailsMapper orderBillingDetailsMapper;
+    private final OrderBillingDetailsRepository orderBillingDetailsRepository;
 
     @Transactional
     public RegisterUserResult registerUser(RegisterUserRequest registerUserRequest, String userAgent) {
@@ -63,5 +78,74 @@ public class UserService implements UserDetailsService {
         var userDetails = userMapper.toAuthUserDetails(userRepository.findById(data.getRefreshToken().getUserId()).orElseThrow(()->new UsernameNotFoundException("User not found with username: " + data.getRefreshToken().getUsername())));
         var accessToken = jwtService.generateAccessToken(userDetails);
         return accessToken.toString();
+    }
+
+    public OrderBillingDetails createOrderBillingDetailsForUser(int userId, CreateOrderBillingDetailsRequest request) {
+        var relatedUser = userRepository.findById(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var orderBillingDetails = orderBillingDetailsMapper.toEntity(request);
+        relatedUser.addOrderBillingDetails(orderBillingDetails);
+        if (request.getIsDefault()) {
+            relatedUser.setDefaultOrderBillingDetails(orderBillingDetails);
+        }
+        userRepository.save(relatedUser);
+        return orderBillingDetails;
+    }
+
+    public void updateDefaultOrderBillingDetailsForUser(int userId, long orderBillingDetailsId) {
+        var relatedUser = userRepository.findUserByIdWithOrderBillingDetails(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var orderBillingDetails = relatedUser.getOrderBillingDetails().stream()
+                .filter(obd -> obd.getId() == orderBillingDetailsId)
+                .findFirst()
+                .orElseThrow(() -> new OrderBillingDetailsNotFoundException(OrderBillingDetailsNotFoundException.OrderBillingDetailsNotFoundExceptionType.OWNER_RELATED));
+        relatedUser.setDefaultOrderBillingDetails(orderBillingDetails);
+        userRepository.save(relatedUser);
+    }
+
+    public void updateOrderBillingDetailsForUser(int userId, long orderBillingDetailsId, CreateOrderBillingDetailsRequest request) {
+        var relatedUser = userRepository.findUserByIdWithOrderBillingDetails(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var orderBillingDetails = relatedUser.getOrderBillingDetails().stream()
+                .filter(obd -> obd.getId() == orderBillingDetailsId)
+                .findFirst()
+                .orElseThrow(() -> new OrderBillingDetailsNotFoundException(OrderBillingDetailsNotFoundException.OrderBillingDetailsNotFoundExceptionType.OWNER_RELATED));
+        orderBillingDetailsMapper.updateEntity(request, orderBillingDetails);
+        if (request.getIsDefault()) {
+            relatedUser.setDefaultOrderBillingDetails(orderBillingDetails);
+        }
+        userRepository.save(relatedUser);
+    }
+
+    public OrderBillingDetailsDto getOrderBillingDetailsForUserById(int userId, long orderBillingDetailsId) {
+        var relatedUser = userRepository.findUserByIdWithOrderBillingDetails(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var defaultOrderBillingDetailsId = relatedUser.getDefaultOrderBillingDetails() != null ? relatedUser.getDefaultOrderBillingDetails().getId() : null;
+        var relatedOrderBillingDetails = relatedUser.getOrderBillingDetails().stream()
+                .filter(obd -> obd.getId() == orderBillingDetailsId)
+                .findFirst()
+                .orElseThrow(() -> new OrderBillingDetailsNotFoundException(OrderBillingDetailsNotFoundException.OrderBillingDetailsNotFoundExceptionType.OWNER_RELATED));
+        var mapped = orderBillingDetailsMapper.toDto(relatedOrderBillingDetails);
+        mapped.setIsDefault(defaultOrderBillingDetailsId != null && defaultOrderBillingDetailsId.equals(relatedOrderBillingDetails.getId()));
+        return mapped;
+    }
+
+    public PageableResponse<OrderBillingDetailsListItemDto> getOrderBillingDetailsForUser(int userId, Pageable pageable) {
+        var relatedUser = userRepository.findById(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var defaultOrderBillingDetailsId = relatedUser.getDefaultOrderBillingDetails() != null ? relatedUser.getDefaultOrderBillingDetails().getId() : null;
+        var spec = OrderBillingDetailsSpec.hasUserId(userId);
+        var page = orderBillingDetailsRepository.findAll(spec, pageable);
+        return new PageableResponse<>(page.getTotalPages(), page.getTotalElements(),
+                page.map(od -> {
+                    var mapped = orderBillingDetailsMapper.toListItemDto(od);
+                    mapped.setIsDefault(defaultOrderBillingDetailsId != null && defaultOrderBillingDetailsId.equals(od.getId()));
+                    return mapped;
+                }).toList());
+    }
+
+    public void deleteOrderBillingDetailsForUser(int userId, long orderBillingDetailsId) {
+        var relatedUser = userRepository.findUserByIdWithOrderBillingDetails(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
+        var orderBillingDetails = relatedUser.getOrderBillingDetails().stream()
+                .filter(obd -> obd.getId() == orderBillingDetailsId)
+                .findFirst()
+                .orElseThrow(() -> new OrderBillingDetailsNotFoundException(OrderBillingDetailsNotFoundException.OrderBillingDetailsNotFoundExceptionType.OWNER_RELATED));
+        relatedUser.removeOrderBillingDetails(orderBillingDetails);
+        userRepository.save(relatedUser);
     }
 }

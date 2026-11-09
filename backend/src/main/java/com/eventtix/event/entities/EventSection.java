@@ -55,6 +55,7 @@ public class EventSection {
         if (standingSectionId != null && standingSection != null) {
             return standingSection.getId().equals(standingSectionId);
         } else if (seatId != null && seatedSection != null) {
+            // seats are fetched using EAGER method within the seatedSection entity, therefore we can perform the check
             return seatedSection.getSeats().stream()
                     .anyMatch(seat -> seat.getId().equals(seatId));
         }

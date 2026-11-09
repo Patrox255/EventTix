@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { extractErrorData } from "@/lib/utils";
 import FunctionalButton from "@/components/generic/FunctionalButton";
 import type { LoginUserRequest } from "@/generated/api/types";
+import { setAccessToken } from "@/lib/axios";
 
 const defaultLoginValues: FormWithErrorHandlingDefaultValues = {
   username: "testos",
@@ -38,7 +39,7 @@ export default function Login() {
   >({
     mutationFn: login,
     onSuccess: (data) => {
-      localStorage.setItem("access-token", data.data);
+      setAccessToken(data.data);
       client.invalidateQueries({ queryKey: getAuthUserQueryKey() });
       router.navigate("/");
       toast.success("Logged in successfully.");

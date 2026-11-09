@@ -1,23 +1,27 @@
 package com.eventtix.user;
 
 import com.eventtix.generic.dtos.ErrorDto;
+import com.eventtix.generic.dtos.PageableResponse;
+import com.eventtix.orderBillingDetails.dtos.CreateOrderBillingDetailsRequest;
+import com.eventtix.orderBillingDetails.dtos.OrderBillingDetailsDto;
+import com.eventtix.orderBillingDetails.dtos.OrderBillingDetailsListItemDto;
 import com.eventtix.user.auth.AuthService;
 import com.eventtix.user.auth.InvalidRefreshTokenException;
 import com.eventtix.user.auth.JwtService;
 import com.eventtix.user.auth.JwtToken;
-import com.eventtix.user.dtos.LoginUserRequest;
-import com.eventtix.user.dtos.RegisterUserRequest;
-import com.eventtix.user.dtos.RegisterUserResponse;
-import com.eventtix.user.dtos.UserDto;
+import com.eventtix.user.dtos.*;
 import com.eventtix.user.auth.AuthUserDetails;
 import com.eventtix.generic.CookieManager;
-import jakarta.servlet.http.Cookie;
+import com.eventtix.user.exceptions.PasswordsNotMatchException;
+import com.eventtix.user.exceptions.UserAlreadyExistsException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -25,9 +29,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @Slf4j
@@ -98,6 +101,67 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserDto> getCurrentUser() {
         return ResponseEntity.ok(userMapper.toUserDto(authService.getCurrentUser()));
+    }
+
+    @GetMapping("/me/billing-details")
+    public ResponseEntity<PageableResponse<OrderBillingDetailsListItemDto>> getOrderBillingDetailsForCurrentUser(
+            @ParameterObject Pageable pageable
+            ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        var response = userService.getOrderBillingDetailsForUser(currentUserId, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me/billing-details/{orderBillingDetailsId}")
+    public ResponseEntity<OrderBillingDetailsDto> getOrderBillingDetailsByIdForCurrentUser(
+            @PathVariable long orderBillingDetailsId
+    ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        var res = userService.getOrderBillingDetailsForUserById(currentUserId, orderBillingDetailsId);
+        return ResponseEntity.ok(res);
+    }
+
+    @PatchMapping("/me/billing-details/{orderBillingDetailsId}/default")
+    public ResponseEntity<Void> updateDefaultOrderBillingDetailsForCurrentUser(
+            @PathVariable long orderBillingDetailsId
+    ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        userService.updateDefaultOrderBillingDetailsForUser(currentUserId, orderBillingDetailsId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/me/billing-details")
+    public ResponseEntity<Void> createOrderBillingDetailsForCurrentUser(
+            @Valid @RequestBody CreateOrderBillingDetailsRequest request
+    ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        var res = userService.createOrderBillingDetailsForUser(currentUserId, request);
+        var location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(res.getId())
+                .toUri();
+
+        return ResponseEntity.created(location).build();
+    }
+
+    @DeleteMapping("/me/billing-details/{orderBillingDetailsId}")
+    public ResponseEntity<Void> deleteOrderBillingDetailsForCurrentUser(
+            @PathVariable long orderBillingDetailsId
+    ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        userService.deleteOrderBillingDetailsForUser(currentUserId, orderBillingDetailsId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/me/billing-details/{orderBillingDetailsId}")
+    public ResponseEntity<Void> updateOrderBillingDetailsForCurrentUser(
+            @PathVariable long orderBillingDetailsId,
+            @Valid @RequestBody CreateOrderBillingDetailsRequest request
+    ) {
+        var currentUserId = authService.getAuthUserDetails().getId();
+        userService.updateOrderBillingDetailsForUser(currentUserId, orderBillingDetailsId, request);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/refresh-token")

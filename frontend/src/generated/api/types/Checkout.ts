@@ -3,10 +3,15 @@
 * Do not edit manually.
 */
 
-export type CheckoutStatus200 = unknown;
+import type { CheckoutRequest } from './CheckoutRequest'
+import type { CheckoutResponse } from './CheckoutResponse'
+
+export type CheckoutStatus200 = CheckoutResponse;
+
+export type CheckoutBody = CheckoutRequest;
 
 export type CheckoutOptions = {
-    body?: never;
+    body: CheckoutBody;
     path?: never;
     query?: never;
     headers?: never;
@@ -15,8 +20,3 @@ export type CheckoutOptions = {
 export type CheckoutResponses = {
     "200": CheckoutStatus200;
 };
-
-/**
- * @description Union of all possible responses
-*/
-export type CheckoutResponse = CheckoutStatus200;

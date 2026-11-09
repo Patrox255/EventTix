@@ -4,6 +4,8 @@ import { Label } from "../ui/label";
 import { cn } from "@/lib/utils";
 import FieldValidationErrorAlert from "./FieldValidationErrorAlert";
 
+export const INPUT_LABEL_CHECKBOX_CHECKED_STRING = "on";
+
 const InputLabel = forwardRef(
   (
     {
@@ -42,6 +44,11 @@ const InputLabel = forwardRef(
             value={val ?? undefined}
             id={htmlFor}
             {...(ref && { ref })}
+            checked={
+              inputProps?.type === "checkbox"
+                ? val === INPUT_LABEL_CHECKBOX_CHECKED_STRING
+                : undefined
+            }
           />
           {children}
         </div>

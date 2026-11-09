@@ -3,8 +3,9 @@
 * Do not edit manually.
 */
 
-import * as z from 'zod'
+import { checkoutRequestSchema } from './checkoutRequestSchema'
+import { checkoutResponseSchema } from './checkoutResponseSchema'
 
-export const checkoutStatus200Schema = z.unknown()
+export const checkoutStatus200Schema = checkoutResponseSchema
 
-export const checkoutResponseSchema = checkoutStatus200Schema
+export const checkoutBodySchema = checkoutRequestSchema

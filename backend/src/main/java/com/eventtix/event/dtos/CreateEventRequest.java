@@ -1,6 +1,7 @@
 package com.eventtix.event.dtos;
 
 import com.eventtix.event.entities.EventStatus;
+import com.eventtix.event.entities.EventStatusEnum;
 import com.eventtix.generic.validators.FieldOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
@@ -27,7 +28,7 @@ public class CreateEventRequest {
     @Future(message = "End datetime must be in the future")
     private Instant endDatetime;
     // If null then the database-first approach will set the default value to DRAFT
-    private EventStatus eventStatus;
+    private EventStatusEnum eventStatusEnum;
     @NotNull(message = "Location section subdivision ID is required")
     private Long locationSectionSubdivisionId;
     @NotNull(message = "Organizer ID is required")

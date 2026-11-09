@@ -54,6 +54,10 @@ public class EventService {
             throw new UserDoesNotBelongToAnOrganizerException(true, relatedOrganizer.getId(), userId);
         }
         var event = eventMapper.toEntity(request);
+        if (request.getEventStatusEnum() != null) {
+            var eventStatusEntity = getEventStatusEntity(request.getEventStatusEnum());
+            event.setEventStatus(eventStatusEntity);
+        }
         event.setLocation(relatedLocation);
         event.setLocationSectionSubdivision(relatedLocationSubdivision);
         var eventInformation = createEventInformation(request.getEventInformation(), relatedOrganizer);

@@ -1,6 +1,5 @@
 package com.eventtix.user.auth;
 
-import com.eventtix.user.UserNotFoundException;
 import com.eventtix.user.UserMapper;
 import com.eventtix.user.UserRepository;
 import jakarta.servlet.FilterChain;

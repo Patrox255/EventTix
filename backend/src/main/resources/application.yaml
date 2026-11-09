@@ -21,4 +21,11 @@ spring:
   geometry:
     srid: 4326
     overlappingLocationsDistance: 50 # in meters, used to determine if two locations are considered overlapping
-
+  stripe:
+    signature-header: Stripe-Signature
+    secret-key: ${STRIPE_SECRET_KEY}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+  payment:
+    provider: STRIPE
+    success-url-endpoint: /checkout/success?session_id={CHECKOUT_SESSION_ID}
+    currency: usd

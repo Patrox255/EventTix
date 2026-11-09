@@ -43,11 +43,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorDto> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
-        String fieldName = "Invalid format for request body. Please check the request body and try again.";
         String message = "Invalid format";
+        String fieldName = "requestBody";
         Map<String, List<String>> errors = new HashMap<>();
+        Throwable cause = ex.getCause();
 
-        switch (ex.getCause()) {
+        switch (cause) {
             case InvalidFormatException ife -> {
                 if (ife.getPath() != null && !ife.getPath().isEmpty()) {
                     fieldName = ife.getPath().getFirst().getPropertyName();
@@ -68,6 +69,7 @@ public class GlobalExceptionHandler {
                         mie.getTargetType() != null ? mie.getTargetType().getSimpleName() : "unknown");
                 errors.put(fieldName, new ArrayList<>(List.of(fieldErrorMessage)));
             }
+            case null -> errors.put(fieldName, new ArrayList<>(List.of("Request body is missing or empty")));
             default -> {}
         }
         return ResponseEntity.badRequest().body(new ErrorDto(message, errors));

@@ -5,6 +5,7 @@ import com.eventtix.ticket.entities.Ticket;
 import com.eventtix.ticket.entities.TicketStatusEnum;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -56,6 +57,12 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     })
     List<Ticket> findByUserIdAndTicketStatus_Name_ForTicketDto(int userId, TicketStatusEnum ticketStatus);
     @Query("""
+        SELECT t FROM Ticket t
+        WHERE t.user.id = :userId AND t.ticketStatus.name = :notPaidTicketStatus
+        AND t.order IS NULL AND t.reservedUntil IS NOT NULL AND t.reservedUntil > :now
+    """)
+    List<Ticket> findUserActiveReservedTicketsWithoutOrder(int userId, TicketStatusEnum notPaidTicketStatus, Instant now);
+    @Query("""
         SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Ticket t
         WHERE t.event.id = :eventId AND t.seat.id = :seatId AND 
         (
@@ -71,9 +78,10 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     """)
     boolean hasUserATicketForSeat(UUID eventId, long seatId, int userId);
 
+    @Modifying
     @Query("""
-        SELECT t FROM Ticket t
-        WHERE t.event.id = :eventId AND t.seat.id = :seatId
+        DELETE FROM Ticket t
+        WHERE t.id = :ticketId AND t.user.id = :userId AND t.ticketStatus.name = :ticketStatus
     """)
-    Optional<Ticket> findByEventIdAndSeatId(@Param("eventId") UUID eventId, @Param("seatId") long seatId);
+    int deleteByIdAndUserIdAndTicketStatus_Name(UUID ticketId, int userId, TicketStatusEnum ticketStatus);
 }

@@ -6,12 +6,12 @@ import com.eventtix.event.OrganizerRepository;
 import com.eventtix.event.dtos.CreateEventInformationRequest;
 import com.eventtix.event.dtos.CreateEventRequest;
 import com.eventtix.event.dtos.CreateEventSectionRequest;
+import com.eventtix.event.entities.EventStatusEnum;
 import com.eventtix.event.entities.Organizer;
 import com.eventtix.event.entities.OrganizerMember;
 import com.eventtix.event.entities.OrganizerMemberRoleEnum;
 import com.eventtix.location.GeometryService;
 import com.eventtix.location.LocationRepository;
-import com.eventtix.location.dtos.CreateLocationRequest;
 import com.eventtix.location.entities.Location;
 import com.eventtix.location.entities.LocationManager;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionRepository;
@@ -21,14 +21,13 @@ import com.eventtix.user.RoleRepository;
 import com.eventtix.user.UserRepository;
 import com.eventtix.user.UserService;
 import com.eventtix.user.dtos.RegisterUserRequest;
+import com.eventtix.orderBillingDetails.entities.OrderBillingDetails;
 import com.eventtix.user.entities.Role;
 import com.eventtix.user.entities.RoleEnum;
 import com.eventtix.user.entities.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.misc.LogManager;
-import org.locationtech.jts.geom.GeometryFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -121,7 +120,60 @@ public class DbSeeder implements CommandLineRunner {
         }
         adminUser.setRole(adminRole);
         userRepository.save(adminUser);
+        createOrderBillingDetails(users);
         return users;
+    }
+
+    private void createOrderBillingDetails(List<User> users) {
+        log.info("Creating order billing details...");
+
+        var admin = users.get(0);
+        var user = users.get(1);
+
+        var adminDetails = new OrderBillingDetails();
+        adminDetails.setCity("Gliwice");
+        adminDetails.setPostalCode("44-100");
+        adminDetails.setStreet("Akademicka 5/12");
+        adminDetails.setFirstName("Adam");
+        adminDetails.setLastName("Nowak");
+        adminDetails.setEmail("admin@eventtix.com");
+        adminDetails.setPhoneNumber("+48500100200");
+        adminDetails.setCountry("Poland");
+        adminDetails.setState("Śląskie");
+
+        admin.addOrderBillingDetails(adminDetails);
+        admin.setDefaultOrderBillingDetails(adminDetails);
+
+        var userDetails = new OrderBillingDetails();
+        userDetails.setCity("Warszawa");
+        userDetails.setPostalCode("00-001");
+        userDetails.setStreet("Marszałkowska 10/5");
+        userDetails.setFirstName("Jan");
+        userDetails.setLastName("Kowalski");
+        userDetails.setEmail("user@eventtix.com");
+        userDetails.setPhoneNumber("+48500100201");
+        userDetails.setCountry("PL");
+        userDetails.setState("Mazowieckie");
+
+        user.addOrderBillingDetails(userDetails);
+        user.setDefaultOrderBillingDetails(userDetails);
+
+        var companyDetails = new OrderBillingDetails();
+        companyDetails.setCity("Kraków");
+        companyDetails.setPostalCode("30-001");
+        companyDetails.setStreet("Floriańska 15");
+        companyDetails.setFirstName("Jan");
+        companyDetails.setLastName("Kowalski");
+        companyDetails.setEmail("user@eventtix.com");
+        companyDetails.setPhoneNumber("+48500100201");
+        companyDetails.setCountry("Poland");
+        companyDetails.setState("Małopolskie");
+        companyDetails.setCompanyName("Kowalski Software Sp. z o.o.");
+        companyDetails.setTaxId("6781234567");
+
+        user.addOrderBillingDetails(companyDetails);
+
+        userRepository.saveAll(users);
     }
 
     private void createLocationWithSubdivisions(List<Integer> creatorsIds) {
@@ -225,6 +277,7 @@ public class DbSeeder implements CommandLineRunner {
         var pzpn = organizers.get(1);
 
         CreateEventRequest concertReq = new CreateEventRequest();
+        concertReq.setEventStatusEnum(EventStatusEnum.ACTIVE);
         concertReq.setStartDatetime(Instant.now().plus(30, ChronoUnit.DAYS));
         concertReq.setEndDatetime(Instant.now().plus(30, ChronoUnit.DAYS).plus(4, ChronoUnit.HOURS));
         concertReq.setOrganizerId(liveNation.getId());

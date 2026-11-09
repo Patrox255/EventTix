@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/tickets")
@@ -35,6 +36,13 @@ public class TicketController {
         var loggedUserId = authService.getAuthUserDetails().getId();
         var ticketsInCart = ticketService.getTicketsInUserCart(loggedUserId);
         return ResponseEntity.ok(ticketsInCart);
+    }
+
+    @PostMapping("/cart/{id}")
+    public ResponseEntity<Void> removeTicketFromCart(@PathVariable("id") UUID ticketId) {
+        var loggedUserId = authService.getAuthUserDetails().getId();
+        ticketService.removeTicketFromCart(ticketId, loggedUserId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/cart/reservation")

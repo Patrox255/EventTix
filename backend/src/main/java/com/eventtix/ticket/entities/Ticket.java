@@ -4,6 +4,7 @@ import com.eventtix.event.entities.Event;
 import com.eventtix.generic.Money;
 import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
+import com.eventtix.order.entities.Order;
 import com.eventtix.user.entities.User;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -12,6 +13,7 @@ import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -40,6 +42,10 @@ public class Ticket {
     @JoinColumn(name = "event_id")
     private Event event;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
+
     // TODO: Managing the duration of the ticket reservation and automatically changing the status to CANCELLED if not
     //  paid within a certain time frame
     @ManyToOne(fetch = FetchType.LAZY)
@@ -62,5 +68,11 @@ public class Ticket {
 
     public Money getEffectivePrice() {
         return Money.of(price).applyDiscount(discount);
+    }
+
+    public static BigDecimal getTotalEffectivePriceForTickets(List<Ticket> tickets) {
+        return tickets.stream()
+                .map(t -> t.getEffectivePrice().amount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

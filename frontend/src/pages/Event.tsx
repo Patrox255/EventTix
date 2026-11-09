@@ -46,6 +46,7 @@ import type {
 } from "@/store/LocationSubdivisionSectionsInfoCtx";
 import LocationSubdivision from "@/components/location/LocationSubdivision";
 import type { AddToCartTarget } from "@/components/cart/AddToCartDialog";
+import AddToCartDialog from "@/components/cart/AddToCartDialog";
 
 function EventSectionPriceInfo({
   eventSection,
@@ -320,14 +321,16 @@ export default function EventPage() {
             </div>
 
             <Card className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed bg-muted/20">
-              <p className="text-muted-foreground italic">
+              <div className="text-muted-foreground italic">
                 <LocationSubdivision
                   subdivision={eventSubdivisionMapped?.subdivision}
                   renderSectionTooltipExtra={renderSectionTooltipExtra}
+                  onSeatClick={handleSeatClick}
+                  onStandingSectionClick={handleStandingClick}
                 />
 
                 <EventSectionsList eventSections={event.eventSections} />
-              </p>
+              </div>
             </Card>
           </section>
         </div>
@@ -394,8 +397,14 @@ export default function EventPage() {
                 </p>
               )}
 
-              <FunctionalButton className="w-full mt-4" size="lg">
-                Proceed to Checkout
+              <FunctionalButton
+                className="w-full mt-4"
+                size="lg"
+                onClick={() => {
+                  navigate("/cart");
+                }}
+              >
+                Go to cart
               </FunctionalButton>
             </CardContent>
           </Card>
@@ -454,6 +463,12 @@ export default function EventPage() {
           </Card>
         </aside>
       </div>
+
+      <AddToCartDialog
+        eventId={event.id}
+        target={cartTarget}
+        onClose={() => setCartTarget(null)}
+      />
     </article>
   );
 }

@@ -5,7 +5,16 @@
 
 import type { CreateEventInformationRequest } from './CreateEventInformationRequest'
 import type { CreateEventSectionRequest } from './CreateEventSectionRequest'
-import type { EventStatus } from './EventStatus'
+
+export const createEventRequestEventStatusEnumEnum = {
+    DRAFT: "DRAFT",
+    ACTIVE: "ACTIVE",
+    ON_HOLD: "ON_HOLD",
+    CANCELLED: "CANCELLED",
+    COMPLETED: "COMPLETED"
+} as const;
+
+export type CreateEventRequestEventStatusEnumEnumKey = (typeof createEventRequestEventStatusEnumEnum)[keyof typeof createEventRequestEventStatusEnumEnum];
 
 export type CreateEventRequest = {
     /**
@@ -20,7 +29,7 @@ export type CreateEventRequest = {
      * @type string
     */
     endDatetime: string;
-    eventStatus: EventStatus;
+    eventStatusEnum: CreateEventRequestEventStatusEnumEnumKey;
     /**
      * @description
      * Format: `int64`

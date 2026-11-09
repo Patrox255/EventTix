@@ -1,16 +1,22 @@
 package com.eventtix.order.entities;
 
+import com.eventtix.payment.PaymentProviderType;
+import com.eventtix.ticket.entities.Ticket;
+import com.eventtix.orderBillingDetails.entities.OrderBillingDetailsSnapshot;
 import com.eventtix.user.entities.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "order")
+@Table(name = "\"order\"")
 @Getter
 @Setter
 public class Order {
@@ -26,8 +32,12 @@ public class Order {
     @Column(name = "price")
     private BigDecimal totalPrice;
 
-    @Column(name = "stripe_session_id")
-    private String stripeSessionId;
+    @Column(name = "payment_session_id")
+    private String paymentSessionId;
+
+    @Column(name = "payment_provider")
+    @Enumerated(EnumType.STRING)
+    private PaymentProviderType paymentProvider;
 
     @ManyToOne
     @JoinColumn(name = "user_id")
@@ -39,4 +49,11 @@ public class Order {
     // Used to store a user-friendly order number for display or help desk purposes.
     @Column(name = "user_order_number")
     private String userOrderNumber;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "billing_details_snapshot", columnDefinition = "jsonb")
+    private OrderBillingDetailsSnapshot billingDetailsSnapshot;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Ticket> tickets;
 }

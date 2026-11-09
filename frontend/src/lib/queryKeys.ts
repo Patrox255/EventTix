@@ -1,5 +1,6 @@
 import type {
   IEventSearchFiltersSerialized,
+  IGetOrderBillingDetailsListFiltersSerialized,
   ILocationSearchFiltersSerialized,
 } from "./http";
 
@@ -33,4 +34,12 @@ export const getEventByIdQueryKey = (eventId: string) => ["event", eventId];
 export const getCartQueryKey = (userId?: string) => [
   CART_QUERY_KEY_PREFIX,
   userId,
+];
+export const BILLING_DETAILS_LIST_BASE_QUERY_KEY = "billingDetailsList";
+export const getBillingDetailsListQueryKey = (
+  filters: IGetOrderBillingDetailsListFiltersSerialized,
+) => [BILLING_DETAILS_LIST_BASE_QUERY_KEY, filters];
+export const getBillingDetailsByIdQueryKey = (id: string) => [
+  "billingDetails",
+  id,
 ];

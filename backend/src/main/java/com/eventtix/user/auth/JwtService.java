@@ -2,7 +2,7 @@ package com.eventtix.user.auth;
 
 import com.eventtix.user.entities.RefreshToken;
 import com.eventtix.user.UserRepository;
-import com.eventtix.user.UserNotFoundException;
+import com.eventtix.user.exceptions.UserNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

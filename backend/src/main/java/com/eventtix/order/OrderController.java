@@ -1,15 +1,15 @@
 package com.eventtix.order;
 
 import com.eventtix.generic.dtos.ErrorDto;
+import com.eventtix.order.dtos.CheckoutRequest;
+import com.eventtix.order.dtos.CheckoutResponse;
 import com.eventtix.order.dtos.CreateOrderRequest;
 import com.eventtix.order.exceptions.TicketPriceMismatchException;
 import com.eventtix.user.auth.AuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/orders")
@@ -19,9 +19,14 @@ public class OrderController {
     private final AuthService authService;
 
     @PostMapping("/checkout")
-    public void checkout() {
+    public ResponseEntity<CheckoutResponse> checkout(@RequestBody @Valid CheckoutRequest body) {
         var curUserId = authService.getAuthUserDetails().getId();
-        orderService.checkout(new CreateOrderRequest(curUserId));
+
+        var res = orderService.checkout(new CreateOrderRequest(
+                curUserId,
+                body.getBillingDetailsId()
+        ));
+        return ResponseEntity.ok(res);
     }
 
     @ExceptionHandler({
