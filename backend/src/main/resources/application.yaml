@@ -9,6 +9,11 @@ spring:
     password: admin
   jpa:
     show-sql: true
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_updates: true
   jwt:
     secret: ${JWT_SECRET}
     refreshToken:
@@ -29,3 +34,9 @@ spring:
     provider: STRIPE
     success-url-endpoint: /checkout/success?session_id={CHECKOUT_SESSION_ID}
     currency: usd
+    order-and-ticket-reservation-duration: 15m
+    payment-session-duration: 35m
+    payment-reservation-buffer-duration: 5m
+logging:
+  file:
+    name: logs/eventtix.log

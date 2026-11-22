@@ -17,6 +17,7 @@ import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
 import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -31,14 +32,13 @@ import java.util.Optional;
 // This bean exists only when Stripe is configured
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "spring.stripe", name = "secret-key")
 public class StripePaymentProvider implements PaymentProvider {
+    private final PaymentProperties paymentProperties;
+
     @Value("${spring.frontend.url}")
     private String frontendUrl;
-    @Value("${spring.payment.currency}")
-    private String currency;
-    @Value(("${spring.payment.success-url-endpoint}"))
-    private String frontendSuccessUrlEndpoint;
     @Value(("${spring.stripe.signature-header}"))
     private String signatureHeader;
     @Value(("${spring.stripe.webhook-secret}"))
@@ -76,14 +76,14 @@ public class StripePaymentProvider implements PaymentProvider {
                         .putMetadata("orderId", orderId)
                         .putMetadata("userOrderNumber", order.getUserOrderNumber())
                         .build())
-                .setSuccessUrl(frontendSuccessUrlEndpoint)
+                .setSuccessUrl(frontendUrl + paymentProperties.getSuccessUrlEndpoint())
                 .setCancelUrl(frontendUrl + "/cart");
 
-        for (var item: paymentLineItemData) {
+        for (var item : paymentLineItemData) {
             params.addLineItem(SessionCreateParams.LineItem.builder()
                     .setQuantity(item.quantity())
                     .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                            .setCurrency(currency)
+                            .setCurrency(paymentProperties.getCurrency())
                             .setUnitAmount(toMinorUnits(item.unitPrice()))
                             .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                     .setName(item.productName())
@@ -137,29 +137,54 @@ public class StripePaymentProvider implements PaymentProvider {
         log.info("Received a Stripe webhook event: {}", event.getType());
 
         return switch (event.getType()) {
-            case "checkout.session.completed" -> {
+            case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> {
                 var session = (Session) deserialize(event);
-
-                log.info("Processing a completed Stripe Checkout session: {}", session.getId());
-                yield "paid".equals(session.getPaymentStatus())
-                    ? Optional.of(new PaymentEvent(
-                        PaymentEventType.PAID,
-                        session.getId()))
-                        : Optional.empty();
-
+                if ("paid".equals(session.getStatus())) {
+                    log.info("Processing a paid Stripe Checkout session: {} ({})", session.getId(), event.getType());
+                    yield Optional.of(new PaymentEvent(
+                            PaymentEventType.PAID,
+                            session.getId()
+                    ));
+                }
+                log.info("Stripe Checkout session {} is not paid yet, ignoring the event {}", session.getId(), event.getType());
+                yield Optional.empty();
+            }
+            case "checkout.session.async_payment_failed" -> {
+                var session = (Session) deserialize(event);
+                log.info("Delayed payment failed for Stripe Checkout session: {}", session.getId());
+                yield Optional.of(new PaymentEvent(
+                        PaymentEventType.FAILED,
+                        session.getId()));
             }
             case "checkout.session.expired" -> {
                 var session = (Session) deserialize(event);
                 log.info("Processing an expired Stripe Checkout session: {}", session.getId());
                 yield Optional.of(new PaymentEvent(
-                    PaymentEventType.EXPIRED,
-                    session.getId()));
+                        PaymentEventType.EXPIRED,
+                        session.getId()));
             }
             default -> {
                 log.debug("Ingoring the Stripe event {}", event.getType());
                 yield Optional.empty();
             }
         };
+    }
+
+    @Override
+    public Optional<PaymentEventType> getSessionOutcome(String sessionId) {
+        try {
+            var session = stripeClient.v1().checkout().sessions().retrieve(sessionId);
+            if ("paid".equals(session.getPaymentStatus())) {
+                return Optional.of(PaymentEventType.PAID);
+            } else if ("expired".equals(session.getStatus())) {
+                return Optional.of(PaymentEventType.EXPIRED);
+            } else {
+                return Optional.empty();
+            }
+        } catch (StripeException e) {
+            log.error("Could not retrieve the Stripe Checkout sesssion {}", sessionId, e);
+            throw new PaymentProviderException();
+        }
     }
 
     private static PaymentSessionStatus toSessionStatus(String stripeStatus) {
@@ -173,7 +198,7 @@ public class StripePaymentProvider implements PaymentProvider {
 
     private static StripeObject deserialize(com.stripe.model.Event event) {
         var deserializer = event.getDataObjectDeserializer();
-        return deserializer.getObject().orElseGet(()-> {
+        return deserializer.getObject().orElseGet(() -> {
             // Most likely the API version used to send the webhook is different from the one used to deserialize it.
             try {
                 return deserializer.deserializeUnsafe();

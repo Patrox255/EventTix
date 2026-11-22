@@ -10,6 +10,8 @@ import { RoutePath, router } from "@/main";
 import { useAppSelector } from "@/store/redux";
 import { useCart } from "@/hooks/cart/useCart";
 import { Badge } from "../ui/badge";
+import EventTixLogo from "./EventTixLogo";
+import ThemeToggle from "./ThemeToggle";
 
 // const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
 
@@ -37,16 +39,18 @@ export default function Header() {
   return (
     <header className="sticky z-50 w-full border-b h-[10vh] flex items-center justify-between">
       <div className="p-4 flex items-center justify-between w-full h-full">
-        <div className="font-bold text-xl h-full">
-          <Link to="/" className="h-full">
-            <img
-              src="/EventTixLogo.png"
-              alt="EventTix Logo"
-              className="fill h-full rounded-3xl object-contain"
-            />
-          </Link>
-        </div>
+        <Link
+          to="/"
+          aria-label="EventTix Home"
+          className="group inline-flex h-full items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <EventTixLogo
+            aria-hidden="true"
+            className="h-12 sm:h-14 max-h-full transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        </Link>
         <nav className="flex items-center gap-6">
+          <ThemeToggle />
           <FunctionalButton
             variant="ghost"
             onClick={() => router.navigate("/locations", { replace: true })}

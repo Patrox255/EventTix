@@ -36,15 +36,15 @@ public class StandingSection {
     @Column(name = "active")
     private Boolean active = true;
 
-    @Column(name="color")
+    @Column(name = "color")
     private String color;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name="occupied_cells", columnDefinition = "jsonb")
+    @Column(name = "occupied_cells", columnDefinition = "jsonb")
     private List<GridCell> gridCells = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="location_section_subdivision_id")
+    @JoinColumn(name = "location_section_subdivision_id")
     private LocationSectionSubdivision locationSectionSubdivision;
 
     @OneToMany(mappedBy = "standingSection")
@@ -52,5 +52,4 @@ public class StandingSection {
 
     @OneToMany(mappedBy = "standingSection")
     private Set<Ticket> tickets = new LinkedHashSet<>();
-
 }

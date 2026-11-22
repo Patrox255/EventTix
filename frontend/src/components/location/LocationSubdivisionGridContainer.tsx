@@ -56,7 +56,7 @@ export default function LocationSubdivisionGridContainer({
 
   return (
     <motion.div
-      className={`subdivision-grid-container relative`}
+      className={`subdivision-grid-container relative bg-slate-200 dark:bg-transparent`}
       animate={{
         width: gridDefinitionDimensions.x * cellSize,
         height: gridDefinitionDimensions.y * cellSize,

@@ -17,15 +17,17 @@ import java.util.stream.Collectors;
 public class PaymentProviderRegistry {
     private final Map<PaymentProviderType, PaymentProvider> providers;
     private final PaymentProviderType activeType;
+    private final PaymentProperties paymentProperties;
 
-    public PaymentProviderRegistry(List<PaymentProvider> providers,
-                                   @Value("${spring.payment.provider}") String activeProvider) {
+    public PaymentProviderRegistry(List<PaymentProvider> providers, PaymentProperties paymentProperties) {
+        var activeProvider = paymentProperties.getProvider();
         this.providers = providers.stream()
                 .collect(Collectors.toMap(PaymentProvider::getType, Function.identity()));
         this.activeType = PaymentProviderType.fromString(activeProvider);
         if (!this.providers.containsKey(activeType)) {
             throw new IllegalStateException("Active payment provider " + activeProvider + " is not configured");
         }
+        this.paymentProperties = paymentProperties;
     }
 
     public PaymentProvider getActive() {

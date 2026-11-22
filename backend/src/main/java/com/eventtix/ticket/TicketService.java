@@ -11,23 +11,24 @@ import com.eventtix.event.exceptions.SeatNotFoundWithinEventSectionsException;
 import com.eventtix.event.exceptions.StandingSectionNotFoundWithinEventSectionsException;
 import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
-import com.eventtix.order.OrderService;
+import com.eventtix.payment.PaymentProperties;
 import com.eventtix.ticket.dtos.CreateTicketRequest;
 import com.eventtix.ticket.dtos.TicketDto;
 import com.eventtix.ticket.entities.Ticket;
 import com.eventtix.ticket.entities.TicketStatus;
 import com.eventtix.ticket.entities.TicketStatusEnum;
 import com.eventtix.ticket.exceptions.*;
-import com.eventtix.user.exceptions.CouldNotFindRelatedUserEntityUponAuthException;
 import com.eventtix.user.UserRepository;
 import com.eventtix.user.entities.User;
+import com.eventtix.user.exceptions.CouldNotFindRelatedUserEntityUponAuthException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,11 +40,13 @@ public class TicketService {
     private final EventService eventService;
     private final TicketStatusRepository ticketStatusRepository;
     private final UserRepository userRepository;
+    private final PaymentProperties paymentProperties;
 
     public void addTicketToCart(CreateTicketRequest request, int userId) {
         // We block only incoming tickets if a user has already claimed a specific seat. In case of standing section it
         // is possible to buy two tickets.
-        if (request.getSeatId() != null && ticketRepository.hasUserATicketForSeat(request.getEventId(), request.getSeatId(), userId)) {
+        if (request.getSeatId() != null && ticketRepository.hasUserATicketForSeatInTheCart(request.getEventId(), request.getSeatId(), userId,
+                TicketStatusEnum.IN_CART)) {
             throw new UserAlreadyHaveSuchTicketInTheCart(request);
         }
 
@@ -70,10 +73,17 @@ public class TicketService {
         ticketRepository.save(mappedTicket);
     }
 
-    public record GetTicketEventDataResult(Event relatedEvent, EventSection relatedEventSection, Seat relatedSeat) {}
+    public record GetTicketEventDataResult(Event relatedEvent, EventSection relatedEventSection, Seat relatedSeat) {
+    }
+
+    public GetTicketEventDataResult getTicketEventData(UUID eventId, Long standingSectionId, Long seatId, Event relatedEvent) {
+        return getTicketEventData(eventId, standingSectionId, seatId, relatedEvent, false);
+    }
+
     // Only pass the relatedEvent parameter if you have already fetched it from the database but using the repository method
     // which provides event sections data.
-    public GetTicketEventDataResult getTicketEventData(UUID eventId, Long standingSectionId, Long seatId, Event relatedEvent) {
+    public GetTicketEventDataResult getTicketEventData(UUID eventId, Long standingSectionId, Long seatId, Event relatedEvent,
+                                                       Boolean eventStatusAlreadyChecked) {
         if (relatedEvent == null) {
             var relatedEventRes = eventRepository.findForTicketsManagementById(eventId);
             if (relatedEventRes.isEmpty()) {
@@ -87,10 +97,13 @@ public class TicketService {
         }
         // Here we check whether the event status allows for new tickets to be added to the cart. If not, we throw an
         // exception with a message containing the title of the event that does not allow for new tickets.
-        eventService.checkEventStatusForNewTicket(relatedEvent.getId());
+        // If checking many events at once, we can avoid n+1 problem by using checkEventStatusesForNewTickets independently.
+        if (!eventStatusAlreadyChecked) {
+            eventService.checkEventStatusForNewTicket(relatedEvent.getId());
+        }
 
         var relatedEventSection = relatedEvent.getEventSections().stream()
-                .filter(section->section.matches(standingSectionId, seatId))
+                .filter(section -> section.matches(standingSectionId, seatId))
                 .findFirst()
                 .orElseThrow(TicketRelatedEventSectionNotFoundException::new);
         if (!relatedEventSection.getActive()) {
@@ -108,6 +121,7 @@ public class TicketService {
         }
         return new GetTicketEventDataResult(relatedEvent, relatedEventSection, relatedSeat);
     }
+
     public GetTicketEventDataResult getTicketEventData(UUID eventId, Long standingSectionId, Long seatId) {
         return getTicketEventData(eventId, standingSectionId, seatId, null);
     }
@@ -127,7 +141,7 @@ public class TicketService {
         var userCartTicketsByEventIdMap = getUserCartTicketsByEventIdMap(
                 userId, GetUserCartTicketsByEventIdMapRetrievedEventType.BASIC_EVENT_ONLY_FOR_LOCKING);
 
-        for (var entry: userCartTicketsByEventIdMap.entrySet()) {
+        for (var entry : userCartTicketsByEventIdMap.entrySet()) {
             var eventId = entry.getKey();
             var tickets = entry.getValue().tickets();
             checkWhetherDesiredEventTicketsAreAvailable(eventId, tickets);
@@ -139,19 +153,22 @@ public class TicketService {
         var notPaidStatus = getTicketStatusEntity(TicketStatusEnum.NOT_PAID);
         for (var ticket : ticketsInCart) {
             ticket.setTicketStatus(notPaidStatus);
-            ticket.setReservedUntil(Instant.now().plus(OrderService.ORDER_AND_TICKET_RESERVATION_DURATION));
+            ticket.setReservedUntil(Instant.now().plus(paymentProperties.getOrderAndTicketReservationDuration()));
             ticketRepository.save(ticket);
         }
     }
 
-    public record GetUserCartTicketsByEventIdMapEntry(List<Ticket> tickets, Event relatedEvent) {}
+    public record GetUserCartTicketsByEventIdMapEntry(List<Ticket> tickets, Event relatedEvent) {
+    }
+
     public enum GetUserCartTicketsByEventIdMapRetrievedEventType {
         EVENT_WITH_SECTIONS_DATA,
         BASIC_EVENT_ONLY_FOR_LOCKING
     }
+
     public LinkedHashMap<UUID, GetUserCartTicketsByEventIdMapEntry> getUserCartTicketsByEventIdMap(int userId,
-                   GetUserCartTicketsByEventIdMapRetrievedEventType eventType,
-                   User relatedUser) {
+                                                                                                   GetUserCartTicketsByEventIdMapRetrievedEventType eventType,
+                                                                                                   User relatedUser) {
         if (relatedUser == null) {
             relatedUser = userRepository.findById(userId).orElseThrow(CouldNotFindRelatedUserEntityUponAuthException::new);
         }
@@ -173,9 +190,9 @@ public class TicketService {
         for (var eventId : sortedEventIds) {
             Event relatedEvent = null;
             if (eventType == GetUserCartTicketsByEventIdMapRetrievedEventType.BASIC_EVENT_ONLY_FOR_LOCKING)
-                relatedEvent = eventRepository.findByIdForUpdate(eventId).orElseThrow(()->new EventNotFoundException(eventId));
+                relatedEvent = eventRepository.findByIdForUpdate(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
             else if (eventType == GetUserCartTicketsByEventIdMapRetrievedEventType.EVENT_WITH_SECTIONS_DATA)
-                relatedEvent = eventRepository.findForTicketsManagementById(eventId).orElseThrow(()->new EventNotFoundException(eventId));
+                relatedEvent = eventRepository.findForTicketsManagementById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
             res.put(eventId, new GetUserCartTicketsByEventIdMapEntry(
                     ticketsByEventId.get(eventId), relatedEvent
             ));
@@ -184,8 +201,7 @@ public class TicketService {
     }
 
     public LinkedHashMap<UUID, GetUserCartTicketsByEventIdMapEntry> getUserCartTicketsByEventIdMap(int userId,
-                                                                                                   GetUserCartTicketsByEventIdMapRetrievedEventType eventType)
-    {
+                                                                                                   GetUserCartTicketsByEventIdMapRetrievedEventType eventType) {
         return getUserCartTicketsByEventIdMap(userId, eventType, null);
     }
 
@@ -201,7 +217,9 @@ public class TicketService {
                 reservedTickets);
     }
 
-    private record EventTicketsAvailabilityCheckResult(StandingSection standingSection, Seat seat) {}
+    private record EventTicketsAvailabilityCheckResult(StandingSection standingSection, Seat seat) {
+    }
+
     // Sections map should be passed to avoid multiple queries for the same event sections data when checking
     // multiple tickets for the same event.
     private EventTicketsAvailabilityCheckResult checkWhetherEventTicketIsAvailable(Long relatedStandingSectionId, Long relatedSeatId,
@@ -212,7 +230,7 @@ public class TicketService {
         }
 
         if (relatedStandingSectionId != null) {
-            var standingSection = checkWhetherEventStandingSectionTicketsAreAvailable(eventSectionsMapping, relatedStandingSectionId, relatedEvent);
+            var standingSection = checkWhetherEventStandingSectionStillOffersTheNumberOfTickets(eventSectionsMapping, relatedStandingSectionId, relatedEvent, 1);
             return new EventTicketsAvailabilityCheckResult(standingSection, null);
         } else if (relatedSeatId != null) {
             var seat = checkWhetherEventSeatTicketsAreAvailable(eventSectionsMapping, relatedSeatId, relatedEvent);
@@ -220,21 +238,30 @@ public class TicketService {
         }
         return null;
     }
+
     private EventTicketsAvailabilityCheckResult checkWhetherEventTicketIsAvailable(Long relatedStandingSectionId, Long relatedSeatId,
                                                                                    Event relatedEvent) {
         return checkWhetherEventTicketIsAvailable(relatedStandingSectionId, relatedSeatId, relatedEvent, null);
     }
 
-    private StandingSection checkWhetherEventStandingSectionTicketsAreAvailable(EventService.EventSectionRelatedSectionsMap eventSectionsMap,
-                                                                                Long standingSectionId, Event relatedEvent) {
+    private StandingSection checkWhetherEventStandingSectionStillOffersTheNumberOfTickets(EventService.EventSectionRelatedSectionsMap eventSectionsMap,
+                                                                                          Long standingSectionId, Event relatedEvent, long desiredTicketsCount) {
         var relatedStandingSection = eventSectionsMap.getStandingSectionById(standingSectionId);
         if (relatedStandingSection == null) {
             throw new StandingSectionNotFoundWithinEventSectionsException(standingSectionId);
         }
 
-        var availableTicketsCount = eventService.getEventStandingSectionAvailableTickets(relatedEvent, relatedStandingSection.getId());
-        if (availableTicketsCount <= 0) {
-            throw new ReservationHasBeenMadeBySomeoneElseException(relatedStandingSection);
+        var standingSectionCurrentTicketsStats = eventService.getEventStandingSectionCurrentTicketsStats(relatedEvent, relatedStandingSection.getId());
+
+        if (standingSectionCurrentTicketsStats.availableTicketsCount() <= 0) {
+            if (standingSectionCurrentTicketsStats.reservedTicketsCount() == 0) {
+                throw new StandingSectionSoldOutException(relatedStandingSection.getName());
+            } else {
+                throw new ReservationHasBeenMadeBySomeoneElseException(relatedStandingSection);
+            }
+        } else if (standingSectionCurrentTicketsStats.availableTicketsCount() < desiredTicketsCount) {
+            throw new NotEnoughTicketsAvailableInStandingSectionException(relatedStandingSection.getName(),
+                    standingSectionCurrentTicketsStats.availableTicketsCount(), desiredTicketsCount);
         }
         return relatedStandingSection;
     }
@@ -248,9 +275,11 @@ public class TicketService {
                 .findFirst()
                 .orElseThrow(() -> new SeatNotFoundWithinEventSectionsException(seatId));
 
-        var hasTheSeatBeenReserved = ticketRepository.hasTheSeatBeenReserved(relatedEvent.getId(), relatedSeat.getId(),
+        var blockingTicketStatuses = ticketRepository.findBlockingTicketStatusesForSeat(relatedEvent.getId(), relatedSeat.getId(),
                 TicketStatusEnum.PAID, TicketStatusEnum.NOT_PAID, Instant.now());
-        if (hasTheSeatBeenReserved) {
+        if (blockingTicketStatuses.contains(TicketStatusEnum.PAID)) {
+            throw new SeatAlreadySoldException(relatedSeat.getSeatNumber());
+        } else if (!blockingTicketStatuses.isEmpty()) {
             throw new ReservationHasBeenMadeBySomeoneElseException(relatedSeat);
         }
 
@@ -280,21 +309,27 @@ public class TicketService {
         // available tickets for each standing section is enough for all the tickets in the request.
         var standingSectionTickets = tickets.stream().filter(ticket -> ticket.getStandingSection() != null).toList();
         standingSectionTickets.stream()
-                .collect(Collectors.groupingBy(t->t.getStandingSection().getId(), Collectors.counting()))
-                .forEach((sectionId, count) -> {
-                    var availableTicketsCount = eventService.getEventStandingSectionAvailableTickets(relatedEvent, sectionId);
-                    if (availableTicketsCount < count) {
-                        var relatedStandingSection = eventSectionsMapping.getStandingSectionById(sectionId);
-                        throw new ReservationHasBeenMadeBySomeoneElseException(relatedStandingSection);
-                    }
-                });
+                .collect(Collectors.groupingBy(t -> t.getStandingSection().getId(), Collectors.counting()))
+                .forEach((sectionId, count) ->
+                        checkWhetherEventStandingSectionStillOffersTheNumberOfTickets(
+                                eventSectionsMapping,
+                                sectionId,
+                                relatedEvent,
+                                count.intValue()
+                        ));
     }
 
     public TicketStatus getTicketStatusEntity(TicketStatusEnum ticketStatusEnum) {
-        return ticketStatusRepository.findByName(ticketStatusEnum).orElseThrow(()->new TicketStatusNotFoundException(ticketStatusEnum));
+        return ticketStatusRepository.findByName(ticketStatusEnum).orElseThrow(() -> new TicketStatusNotFoundException(ticketStatusEnum));
     }
 
     public void removeTicketFromCart(UUID ticketId, int userId) {
         ticketRepository.deleteByIdAndUserIdAndTicketStatus_Name(ticketId, userId, TicketStatusEnum.IN_CART);
+    }
+
+    @Transactional
+    public int releaseExpiredReservations() {
+        var notPaidStatus = getTicketStatusEntity(TicketStatusEnum.NOT_PAID);
+        return ticketRepository.deleteExpiredReservations(notPaidStatus, Instant.now());
     }
 }

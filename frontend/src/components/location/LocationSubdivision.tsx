@@ -748,9 +748,9 @@ function LocationSubdivisionInner({
                 cellSize={cellSize}
               >
                 <motion.div
-                  className={`absolute top-0 left-0 z-20`}
+                  className={`absolute top-0 left-0 z-20 [--grid-dot:#1e293b] dark:[--grid-dot:#cbd5e1]`}
                   style={{
-                    backgroundImage: `radial-gradient(circle, #cbd5e1 1px, transparent 1px)`,
+                    backgroundImage: `radial-gradient(circle, var(--grid-dot) 1px, transparent 1px)`,
                     backgroundSize: `${cellSize}px ${cellSize}px`,
                   }}
                   animate={{

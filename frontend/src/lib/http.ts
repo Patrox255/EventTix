@@ -23,6 +23,7 @@ import type {
   OrderBillingDetailsDto,
   OrderBillingDetailsListItemDto,
   TicketDto,
+  UserOrderCheckoutSuccessInfoDto,
 } from "@/generated/api/types";
 import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
 
@@ -327,4 +328,15 @@ export const reserveCart = async () => {
 export const checkoutOrder = async (data: CheckoutRequest) => {
   const res = await api.post<CheckoutResponse>("/orders/checkout", data);
   return res?.data;
+};
+
+export const getOrderInfoBySessionIdAfterCheckout = async (
+  sessionId: string,
+  signal: AbortSignal,
+) => {
+  const res = await api.get<UserOrderCheckoutSuccessInfoDto>(
+    `/orders/by-session/${encodeURIComponent(sessionId)}`,
+    { signal },
+  );
+  return res.data;
 };

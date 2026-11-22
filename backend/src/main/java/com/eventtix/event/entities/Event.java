@@ -7,7 +7,6 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicInsert;
 
 import java.time.Instant;
@@ -29,7 +28,7 @@ public class Event {
 
     // Inside the EventInformation class its id is the same as the Event class id, therefore its existence is only possible
     // when the related Event entity exists.
-    @OneToOne(mappedBy="event", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToOne(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
     @Setter(AccessLevel.NONE)
     private EventInformation eventInformation;
 
@@ -91,17 +90,18 @@ public class Event {
         return overallTicketsCount - reservedTicketsCount;
     }
 
-    public long getEventStandingSectionAvailableTickets(int reservedSectionTicketsCount, long standingSectionId) {
-        var relatedEventSection = eventSections.stream()
+    public long getEventStandingSectionAvailableTicketsCount(long reservedSectionTicketsCount, long standingSectionId) {
+        return eventSections.stream()
                 .filter(eventSection -> eventSection.getStandingSection() != null && eventSection.getStandingSection().getId() == standingSectionId)
                 .findFirst()
-                .orElseThrow(()->new StandingSectionNotFoundWithinEventSectionsException(standingSectionId));
-
-        var overallStandingSectionTicketsCount = relatedEventSection.getMaxTicketsNumber();
-        return overallStandingSectionTicketsCount - reservedSectionTicketsCount;
+                .orElseThrow(() -> new StandingSectionNotFoundWithinEventSectionsException(standingSectionId))
+                .getStandingSectionAvailableTicketsCount(reservedSectionTicketsCount);
     }
 
-    public record EventSectionsTypesDistributionInfo(List<Long> eventStandingSectionIds, List<Long> eventSeatedSectionIds) {}
+    public record EventSectionsTypesDistributionInfo(List<Long> eventStandingSectionIds,
+                                                     List<Long> eventSeatedSectionIds) {
+    }
+
     // In order to utilize this method it is required to fetch the event with its eventSections, and for each
     // eventSection its seatedSection and standingSection.
     public EventSectionsTypesDistributionInfo getEventSectionsTypesDistributionInfoForEventWithSectionsData() {

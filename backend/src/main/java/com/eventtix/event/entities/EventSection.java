@@ -61,4 +61,9 @@ public class EventSection {
         }
         return false;
     }
+
+    public long getStandingSectionAvailableTicketsCount(long reservedSectionTicketsCount) {
+        var overallStandingSectionTicketsCount = getMaxTicketsNumber();
+        return overallStandingSectionTicketsCount - reservedSectionTicketsCount;
+    }
 }

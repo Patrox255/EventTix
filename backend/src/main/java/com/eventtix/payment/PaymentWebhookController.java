@@ -1,15 +1,8 @@
 package com.eventtix.payment;
 
 import com.eventtix.order.OrderService;
-import com.eventtix.payment.exceptions.WebhookDeserializationException;
-import com.stripe.exception.EventDataObjectDeserializationException;
-import com.stripe.exception.SignatureVerificationException;
-import com.stripe.model.StripeObject;
-import com.stripe.model.checkout.Session;
-import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +30,7 @@ public class PaymentWebhookController {
         paymentProvider.parseWebhook(payload, caseInsensitiveHeaders).ifPresent(event -> {
             switch (event.getType()) {
                 case PAID -> orderService.markOrderAsPaid(event.getSessionId());
-                case EXPIRED -> orderService.markOrderAsExpired(event.getSessionId());
+                case EXPIRED, FAILED -> orderService.markOrderAsExpired(event.getSessionId());
             }
         });
         return ResponseEntity.ok().build();

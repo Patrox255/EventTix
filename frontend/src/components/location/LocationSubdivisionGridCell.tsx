@@ -1,4 +1,8 @@
-import { hexToRgba } from "@/lib/utils";
+import {
+  ensureSectionColorContrastOnLight,
+  hexToRgba,
+} from "@/lib/utils";
+import { useIsDarkMode } from "@/hooks/useIsDarkMode";
 import { motion } from "motion/react";
 
 export const DEFAULT_CELL_SIZE = 24;
@@ -9,7 +13,7 @@ export default function LocationSubdivisionGridCell({
   y,
   isHovered = false,
   cellSize = DEFAULT_CELL_SIZE,
-  color,
+  color: rawColor,
   overallIndex,
   delayByIndex = true,
   isPreviewCell = false,
@@ -23,6 +27,10 @@ export default function LocationSubdivisionGridCell({
   delayByIndex?: boolean;
   isPreviewCell?: boolean;
 }) {
+  const isDark = useIsDarkMode();
+  // In light mode the grid has a gray background, so pale section colors get darkened to stay visible.
+  const color = isDark ? rawColor : ensureSectionColorContrastOnLight(rawColor);
+
   return (
     <motion.div
       className="absolute z-10"
@@ -31,7 +39,7 @@ export default function LocationSubdivisionGridCell({
         top: y * cellSize,
         width: cellSize,
         height: cellSize,
-        opacity: 0.5,
+        opacity: isDark ? 0.5 : 0.8,
         border: `1px solid ${color}`,
         pointerEvents: "none",
       }}

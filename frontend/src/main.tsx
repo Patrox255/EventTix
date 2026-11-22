@@ -18,6 +18,7 @@ import Cart from "./pages/Cart.tsx";
 import BillingDetails from "./components/billing-details/BillingDetails.tsx";
 import BillingDetailsEdit from "./components/billing-details/BillingDetailsEdit.tsx";
 import Checkout from "./pages/Checkout.tsx";
+import CheckoutSuccess from "./pages/CheckoutSuccess.tsx";
 
 export const RoutePath = {
   LOGIN: "login",
@@ -30,6 +31,7 @@ export const RoutePath = {
   BILLING_DETAILS_NEW: "profile/billing/new",
   BILLING_DETAILS_EDIT: "profile/billing/:id/edit",
   CHECKOUT: "checkout",
+  CHECKOUT_SUCCESS: "checkout/success",
 };
 export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath];
 
@@ -83,13 +85,17 @@ export const router = createBrowserRouter([
         path: RoutePath.CHECKOUT,
         element: <Checkout />,
       },
+      {
+        path: RoutePath.CHECKOUT_SUCCESS,
+        element: <CheckoutSuccess />,
+      },
     ],
   },
 ]);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="dark" storageKey="eventtix-ui-theme">
+    <ThemeProvider defaultTheme="system" storageKey="eventtix-ui-theme">
       <Provider store={store}>
         <QueryClientProvider client={client}>
           <RouterProvider router={router}></RouterProvider>

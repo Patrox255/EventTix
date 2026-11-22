@@ -63,6 +63,9 @@ public class Ticket {
     @Column(name = "reserved_until")
     private Instant reservedUntil;
 
+    @Column(name = "qr_token")
+    private String qrToken;
+
     @Column(name = "created_at", updatable = false, insertable = false)
     private Instant createdAt;
 

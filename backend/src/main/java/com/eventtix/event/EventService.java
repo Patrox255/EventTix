@@ -45,11 +45,11 @@ public class EventService {
     @Transactional
     public Event createEvent(CreateEventRequest request, UUID providedLocationId, Integer userId) {
         var relatedLocation = locationRepository.findById(providedLocationId)
-                .orElseThrow(()-> new LocationNotFoundException(providedLocationId));
+                .orElseThrow(() -> new LocationNotFoundException(providedLocationId));
         var relatedLocationSubdivision = locationSectionSubdivisionRepository.getLocationSectionSubdivisionById(request.getLocationSectionSubdivisionId())
-                .orElseThrow(()->new LocationSectionSubdivisionNotFoundException(request.getLocationSectionSubdivisionId()));
+                .orElseThrow(() -> new LocationSectionSubdivisionNotFoundException(request.getLocationSectionSubdivisionId()));
         var relatedOrganizer = organizerRepository.findById(request.getOrganizerId())
-                .orElseThrow(()->new OrganizerNotFoundException(request.getOrganizerId()));
+                .orElseThrow(() -> new OrganizerNotFoundException(request.getOrganizerId()));
         if (!organizerRepository.isUserIdOneOfTheOrganizerMembers(relatedOrganizer.getId(), userId)) {
             throw new UserDoesNotBelongToAnOrganizerException(true, relatedOrganizer.getId(), userId);
         }
@@ -77,7 +77,7 @@ public class EventService {
         var locationSectionSubdivisionId = relatedLocationSubdivision.getId();
         var eventSections = request.getEventSectionRequests().stream()
                 .map(sectionRequest ->
-                    createEventSection(sectionRequest, locationSectionSubdivisionId, eventSectionRelatedSectionsMap)
+                        createEventSection(sectionRequest, locationSectionSubdivisionId, eventSectionRelatedSectionsMap)
                 )
                 .toList();
         eventSections.forEach(event::addEventSection);
@@ -107,16 +107,19 @@ public class EventService {
         return eventInformation;
     }
 
-    public record EventSectionRelatedSectionsMap(Map<Long, StandingSection> standingSectionsMap, Map<Long, SeatedSection> seatedSectionsMap) {
+    public record EventSectionRelatedSectionsMap(Map<Long, StandingSection> standingSectionsMap,
+                                                 Map<Long, SeatedSection> seatedSectionsMap) {
         public StandingSection getStandingSectionById(Long id) {
             return standingSectionsMap.get(id);
         }
+
         public SeatedSection getSeatedSectionById(Long id) {
             return seatedSectionsMap.get(id);
         }
     }
+
     public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(List<Long> eventStandingSectionIds, List<Long> eventSeatedSectionIds,
-                                                                             Long locationSectionSubdivisionId) {
+                                                                            Long locationSectionSubdivisionId) {
         var eventSectionRequestStandingSectionIds = eventStandingSectionIds.stream()
                 .filter(Objects::nonNull)
                 .toList();
@@ -128,17 +131,19 @@ public class EventService {
         var relatedSeatedSections = seatedSectionRepository.findAllByIdAndLocationSectionSubdivisionId(eventSectionRequestSeatedSectionIds,
                 locationSectionSubdivisionId);
         var relatedStandingSectionsIdMap = new HashMap<Long, StandingSection>();
-        relatedStandingSections.forEach(section->relatedStandingSectionsIdMap.put(section.getId(), section));
+        relatedStandingSections.forEach(section -> relatedStandingSectionsIdMap.put(section.getId(), section));
         var relatedSeatedSectionsIdMap = new HashMap<Long, SeatedSection>();
-        relatedSeatedSections.forEach(section->relatedSeatedSectionsIdMap.put(section.getId(), section));
+        relatedSeatedSections.forEach(section -> relatedSeatedSectionsIdMap.put(section.getId(), section));
         return new EventSectionRelatedSectionsMap(relatedStandingSectionsIdMap, relatedSeatedSectionsIdMap);
     }
+
     // Only use this method when the event has been fetched with its eventSections, and for each eventSection
     // its seatedSection and standingSection.
     public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(Event event) {
         var eventSectionsDistribution = event.getEventSectionsTypesDistributionInfoForEventWithSectionsData();
         return getEventSectionRelatedSectionsMap(eventSectionsDistribution, event.getLocationSectionSubdivision().getId());
     }
+
     public EventSectionRelatedSectionsMap getEventSectionRelatedSectionsMap(Event.EventSectionsTypesDistributionInfo eventSectionsTypesDistributionInfo,
                                                                             Long locationSectionSubdivisionId) {
         return getEventSectionRelatedSectionsMap(eventSectionsTypesDistributionInfo.eventStandingSectionIds(),
@@ -199,8 +204,11 @@ public class EventService {
         return eventSection;
     }
 
-    record EventSectionSeatedSectionValidationResult(boolean isValid, SeatedSection seatedSection) {}
-    record EventSectionStandingSectionValidationResult(boolean isValid, StandingSection standingSection) {}
+    record EventSectionSeatedSectionValidationResult(boolean isValid, SeatedSection seatedSection) {
+    }
+
+    record EventSectionStandingSectionValidationResult(boolean isValid, StandingSection standingSection) {
+    }
 
     public EventSectionStandingSectionValidationResult validateWhetherStandingSectionBelongsToEventSection(
             EventSectionRelatedSectionsMap sectionsMap,
@@ -261,7 +269,7 @@ public class EventService {
         spec = spec.and(EventSpec.isLocationWithinSpecificRadius(locationPoint, request.getRadiusInKm()));
 
         var res = eventRepository.findAll(spec, pageable);
-        var mappedPage = res.map((event)-> {
+        var mappedPage = res.map((event) -> {
             var eventMapped = eventMapper.toSearchResultsEventDto(event);
             if (locationPoint != null) {
                 var userDist = geometryService.getDistanceBetweenTwoLocations(locationPoint.getY(), locationPoint.getX(),
@@ -283,20 +291,31 @@ public class EventService {
         return eventWithSectionsData.getAvailableTickets(reservedTicketsCount);
     }
 
-    public long getEventStandingSectionAvailableTickets(Event eventWithSectionsData, long standingSectionId) {
-        var reservedTicketsCount = ticketRepository.countReservedTicketsByEventStandingSectionId(
+    public record EventStandingSectionCurrentTicketsStats(long availableTicketsCount, long paidTicketsCount,
+                                                          long reservedTicketsCount) {
+    }
+
+    public EventStandingSectionCurrentTicketsStats getEventStandingSectionCurrentTicketsStats(
+            Event eventWithSectionsData, long standingSectionId) {
+        var stats = ticketRepository.getEventStandingSectionReservedTicketsStats(
                 eventWithSectionsData.getId(),
                 standingSectionId,
                 TicketStatusEnum.PAID,
                 TicketStatusEnum.NOT_PAID,
                 Instant.now()
         );
-        return eventWithSectionsData.getEventStandingSectionAvailableTickets(reservedTicketsCount, standingSectionId);
+        var availableTicketsCount = eventWithSectionsData.getEventStandingSectionAvailableTicketsCount(
+                stats.reservedNotPaidTicketsCount() + stats.paidTicketsCount(), standingSectionId);
+        return new EventStandingSectionCurrentTicketsStats(
+                availableTicketsCount,
+                stats.paidTicketsCount(),
+                stats.reservedNotPaidTicketsCount()
+        );
     }
 
     public EventDetailsDto getEventDetails(UUID eventId) {
         var event = eventRepository.findWithAllDetailsById(eventId)
-                .orElseThrow(()->new EventNotFoundException(eventId));
+                .orElseThrow(() -> new EventNotFoundException(eventId));
         var eventMapped = eventMapper.toEventDetailsDto(event);
         eventMapped.setTicketsAvailable(getEventAvailableTickets(event));
         return eventMapped;
@@ -304,12 +323,18 @@ public class EventService {
 
     public EventStatus getEventStatusEntity(EventStatusEnum eventStatusEnum) {
         return eventStatusRepository.findByName(eventStatusEnum)
-                .orElseThrow(()->new EventStatusNotFoundException(eventStatusEnum));
+                .orElseThrow(() -> new EventStatusNotFoundException(eventStatusEnum));
     }
 
     public void checkEventStatusForNewTicket(UUID eventId) {
+        checkEventStatusesForNewTickets(List.of(eventId));
+    }
+
+    // This method is utilized in cases where multiple events are being checked for their statuses, such as when trying
+    // to create tickets for multiple events at once (checkout), therefore n+1 problem is avoided.
+    public void checkEventStatusesForNewTickets(List<UUID> eventIds) {
         var invalidEventStatusTitlesList = eventRepository.getTitlesOfEventsNotAllowingForNewTicketsByEventIds(
-                List.of(eventId), EventStatusEnum.ACTIVE);
+                eventIds, EventStatusEnum.ACTIVE);
         if (!invalidEventStatusTitlesList.isEmpty()) {
             throw new EventStatusDoesNotAllowForNewTicketsException(invalidEventStatusTitlesList.getFirst());
         }

@@ -43,3 +43,7 @@ export const getBillingDetailsByIdQueryKey = (id: string) => [
   "billingDetails",
   id,
 ];
+export const getOrderCheckoutSuccessInfoQueryKey = (sessionId: string) => [
+  "orderCheckoutSuccessInfo",
+  sessionId,
+];

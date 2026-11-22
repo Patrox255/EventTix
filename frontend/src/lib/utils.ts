@@ -81,6 +81,50 @@ export const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+const srgbChannelToLinear = (c: number) => {
+  const s = c / 255;
+  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+};
+
+// WCAG relative luminance of a #rrggbb color.
+const getRelativeLuminance = (hex: string) => {
+  const r = srgbChannelToLinear(parseInt(hex.slice(1, 3), 16));
+  const g = srgbChannelToLinear(parseInt(hex.slice(3, 5), 16));
+  const b = srgbChannelToLinear(parseInt(hex.slice(5, 7), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const getContrastRatio = (hexA: string, hexB: string) => {
+  const a = getRelativeLuminance(hexA);
+  const b = getRelativeLuminance(hexB);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+// Background of the grid in light mode (Tailwind slate-200).
+export const LIGHT_GRID_BACKGROUND = "#e2e8f0";
+
+// Light mode only: darkens (mixes towards black, keeping the hue) a section color until it reaches
+// at least minRatio WCAG contrast against the grid background, so pale colors (yellow, lime...) stay visible.
+export const ensureSectionColorContrastOnLight = (
+  hex: string,
+  background = LIGHT_GRID_BACKGROUND,
+  minRatio = 2.5,
+) => {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return hex;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  for (let mix = 0; mix <= 1; mix += 0.05) {
+    const toHex = (c: number) =>
+      Math.round(c * (1 - mix))
+        .toString(16)
+        .padStart(2, "0");
+    const candidate = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    if (getContrastRatio(candidate, background) >= minRatio) return candidate;
+  }
+  return "#000000";
+};
+
 // Tries to generate name following the specific pattern which consists of baseName and an index.
 export const determineNextName = (curNames: string[], baseName: string) => {
   let maxIndex: number | null = null;
