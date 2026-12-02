@@ -139,7 +139,7 @@ public class StripePaymentProvider implements PaymentProvider {
         return switch (event.getType()) {
             case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> {
                 var session = (Session) deserialize(event);
-                if ("paid".equals(session.getStatus())) {
+                if ("paid".equals(session.getPaymentStatus())) {
                     log.info("Processing a paid Stripe Checkout session: {} ({})", session.getId(), event.getType());
                     yield Optional.of(new PaymentEvent(
                             PaymentEventType.PAID,

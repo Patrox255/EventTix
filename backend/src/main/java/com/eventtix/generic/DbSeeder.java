@@ -6,10 +6,7 @@ import com.eventtix.event.OrganizerRepository;
 import com.eventtix.event.dtos.CreateEventInformationRequest;
 import com.eventtix.event.dtos.CreateEventRequest;
 import com.eventtix.event.dtos.CreateEventSectionRequest;
-import com.eventtix.event.entities.EventStatusEnum;
-import com.eventtix.event.entities.Organizer;
-import com.eventtix.event.entities.OrganizerMember;
-import com.eventtix.event.entities.OrganizerMemberRoleEnum;
+import com.eventtix.event.entities.*;
 import com.eventtix.location.GeometryService;
 import com.eventtix.location.LocationRepository;
 import com.eventtix.location.entities.Location;
@@ -17,11 +14,22 @@ import com.eventtix.location.entities.LocationManager;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionRepository;
 import com.eventtix.locationSectionSubdivision.LocationSectionSubdivisionService;
 import com.eventtix.locationSectionSubdivision.dtos.*;
+import com.eventtix.locationSectionSubdivision.entities.Seat;
+import com.eventtix.order.OrderRepository;
+import com.eventtix.order.OrderStatusRepository;
+import com.eventtix.order.UserOrderNumberGenerator;
+import com.eventtix.order.entities.Order;
+import com.eventtix.order.entities.OrderStatusEnum;
+import com.eventtix.orderBillingDetails.OrderBillingDetailsMapper;
+import com.eventtix.orderBillingDetails.entities.OrderBillingDetails;
+import com.eventtix.payment.PaymentProviderType;
+import com.eventtix.ticket.TicketStatusRepository;
+import com.eventtix.ticket.entities.Ticket;
+import com.eventtix.ticket.entities.TicketStatusEnum;
 import com.eventtix.user.RoleRepository;
 import com.eventtix.user.UserRepository;
 import com.eventtix.user.UserService;
 import com.eventtix.user.dtos.RegisterUserRequest;
-import com.eventtix.orderBillingDetails.entities.OrderBillingDetails;
 import com.eventtix.user.entities.Role;
 import com.eventtix.user.entities.RoleEnum;
 import com.eventtix.user.entities.User;
@@ -35,8 +43,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Component
 @Profile("dev")
@@ -53,6 +60,11 @@ public class DbSeeder implements CommandLineRunner {
     private final OrganizerMemberRoleRepository organizerMemberRoleRepository;
     private final OrganizerRepository organizerRepository;
     private final EventService eventService;
+    private final OrderRepository orderRepository;
+    private final OrderStatusRepository orderStatusRepository;
+    private final TicketStatusRepository ticketStatusRepository;
+    private final UserOrderNumberGenerator userOrderNumberGenerator;
+    private final OrderBillingDetailsMapper orderBillingDetailsMapper;
 
     @Override
     @Transactional
@@ -66,7 +78,7 @@ public class DbSeeder implements CommandLineRunner {
 
         List<User> users = createUsers();
         var adminUser = users.stream()
-                .filter(u->u.getRole().getName().toString().equals(RoleEnum.ADMIN.toString()))
+                .filter(u -> u.getRole().getName().toString().equals(RoleEnum.ADMIN.toString()))
                 .findFirst()
                 .orElse(null);
         if (adminUser == null) {
@@ -75,7 +87,8 @@ public class DbSeeder implements CommandLineRunner {
 
         createLocationWithSubdivisions(users.stream().map(User::getId).toList());
         createOrganizers(users);
-        createEvents(organizerRepository.findAll());
+        var events = createEvents(organizerRepository.findAll());
+        createOrders(adminUser, events.getFirst());
 
         log.info("Database has been initialized");
     }
@@ -265,10 +278,10 @@ public class DbSeeder implements CommandLineRunner {
         return List.of(org1, org2);
     }
 
-    private void createEvents(List<Organizer> organizers) {
+    private List<Event> createEvents(List<Organizer> organizers) {
         log.info("Creating sample events...");
 
-        var location = locationRepository.findByName("Silesian Stadium").orElseThrow(()-> new RuntimeException("Location not found"));
+        var location = locationRepository.findByName("Silesian Stadium").orElseThrow(() -> new RuntimeException("Location not found"));
         var subdivisions = locationSectionSubdivisionRepository.findAll();
         var concertLayout = subdivisions.stream().filter(s -> s.getName().contains("Concert")).findFirst().orElseThrow();
         var matchLayout = subdivisions.stream().filter(s -> s.getName().contains("Match")).findFirst().orElseThrow();
@@ -302,7 +315,7 @@ public class DbSeeder implements CommandLineRunner {
 
         concertReq.setEventSectionRequests(List.of(goldenCircleReq, premiumStandsReq));
 
-        eventService.createEvent(concertReq, location.getId(), liveNation.getOrganizerMembers().stream().findFirst().get().getUser().getId());
+        var concertEvent = eventService.createEvent(concertReq, location.getId(), liveNation.getOrganizerMembers().stream().findFirst().get().getUser().getId());
 
         CreateEventRequest matchReq = new CreateEventRequest();
         matchReq.setStartDatetime(Instant.now().plus(14, ChronoUnit.DAYS));
@@ -328,8 +341,122 @@ public class DbSeeder implements CommandLineRunner {
         familyReq.setPrice(new BigDecimal("220.00"));
 
         matchReq.setEventSectionRequests(List.of(ultrasReq, familyReq));
+        var matchEvent = eventService.createEvent(matchReq, location.getId(), pzpn.getOrganizerMembers().stream().findFirst().get().getUser().getId());
+        return List.of(concertEvent, matchEvent);
+    }
 
-        eventService.createEvent(matchReq, location.getId(), pzpn.getOrganizerMembers().stream().findFirst().get().getUser().getId());
+    private void createOrders(User buyer, Event concertEvent) {
+        log.info("Creating sample orders...");
+
+        var paidOrderStatus = orderStatusRepository.findByStatus(OrderStatusEnum.PAID).orElseThrow();
+        var pendingOrderStatus = orderStatusRepository.findByStatus(OrderStatusEnum.PENDING).orElseThrow();
+        var expiredOrderStatus = orderStatusRepository.findByStatus(OrderStatusEnum.EXPIRED).orElseThrow();
+        var refundedOrderStatus = orderStatusRepository.findByStatus(OrderStatusEnum.REFUNDED).orElseThrow();
+
+        var paidTicketStatus = ticketStatusRepository.findByName(TicketStatusEnum.PAID).orElseThrow();
+        var notPaidTicketStatus = ticketStatusRepository.findByName(TicketStatusEnum.NOT_PAID).orElseThrow();
+        var refundedTicketStatus = ticketStatusRepository.findByName(TicketStatusEnum.REFUNDED).orElseThrow();
+
+        var standingEventSection = concertEvent.getEventSections().stream()
+                .filter(es -> es.getStandingSection() != null)
+                .findFirst()
+                .orElseThrow();
+        var seatedEventSection = concertEvent.getEventSections().stream()
+                .filter(es -> es.getSeatedSection() != null)
+                .findFirst()
+                .orElseThrow();
+
+        List<Seat> availableSeats = new ArrayList<>(seatedEventSection.getSeatedSection().getSeats());
+        int seatCursor = 0;
+
+        var billingSnapshot = orderBillingDetailsMapper.toSnapshot(buyer.getDefaultOrderBillingDetails());
+        Set<String> usedOrderNumbers = new HashSet<>();
+        List<Order> orders = new ArrayList<>();
+
+        for (int i = 0; i < 20; i++) {
+            Order order = new Order();
+            order.setUser(buyer);
+            order.setBillingDetailsSnapshot(billingSnapshot);
+            order.setPaymentProvider(PaymentProviderType.STRIPE);
+            order.setPaymentSessionId("cs_seed_" + (i + 1));
+
+            String orderNumber;
+            do {
+                orderNumber = userOrderNumberGenerator.generate();
+            } while (!usedOrderNumbers.add(orderNumber));
+            order.setUserOrderNumber(orderNumber);
+
+            // 14 PAID, 3 REFUNDED, 2 EXPIRED, 1 PENDING
+            OrderStatusEnum statusEnum;
+            if (i < 14) {
+                statusEnum = OrderStatusEnum.PAID;
+            } else if (i < 17) {
+                statusEnum = OrderStatusEnum.REFUNDED;
+            } else if (i < 19) {
+                statusEnum = OrderStatusEnum.EXPIRED;
+            } else {
+                statusEnum = OrderStatusEnum.PENDING;
+            }
+
+            order.setStatus(switch (statusEnum) {
+                case PAID -> paidOrderStatus;
+                case REFUNDED -> refundedOrderStatus;
+                case EXPIRED -> expiredOrderStatus;
+                case PENDING -> pendingOrderStatus;
+            });
+
+            // For pending ones we set the expiration to 7 days in the future, therefore they will be considered active and not expired yet.
+            order.setExpiresAt(statusEnum == OrderStatusEnum.PENDING
+                    ? Instant.now().plus(7, ChronoUnit.DAYS)
+                    : Instant.now().minus(20 - i, ChronoUnit.HOURS));
+
+            List<Ticket> tickets = new ArrayList<>();
+            if (statusEnum != OrderStatusEnum.EXPIRED) {
+                int ticketsInOrder = (i % 4) + 1;
+                BigDecimal discount = (i % 3 == 0) ? new BigDecimal("0.10") : BigDecimal.ZERO;
+
+                for (int t = 0; t < ticketsInOrder; t++) {
+                    Ticket ticket = new Ticket();
+                    ticket.setUser(buyer);
+                    ticket.setEvent(concertEvent);
+                    ticket.setOrder(order);
+                    ticket.setDiscount(discount);
+
+                    // Only the first ticket in even orders gets a seat assigned, the rest are standing tickets.
+                    if (t == 0 && i % 2 == 0 && seatCursor < availableSeats.size()) {
+                        ticket.setSeat(availableSeats.get(seatCursor++));
+                        ticket.setPrice(seatedEventSection.getPrice());
+                    } else {
+                        ticket.setStandingSection(standingEventSection.getStandingSection());
+                        ticket.setPrice(standingEventSection.getPrice());
+                    }
+
+                    switch (statusEnum) {
+                        case PAID -> {
+                            ticket.setTicketStatus(paidTicketStatus);
+                            ticket.setQrToken(UUID.randomUUID().toString());
+                        }
+                        case REFUNDED -> ticket.setTicketStatus(refundedTicketStatus);
+                        case PENDING -> {
+                            ticket.setTicketStatus(notPaidTicketStatus);
+                            ticket.setReservedUntil(order.getExpiresAt().plus(5, ChronoUnit.MINUTES));
+                        }
+                        default -> {
+                        }
+                    }
+
+                    tickets.add(ticket);
+                }
+                order.setTotalPrice(Ticket.getTotalEffectivePriceForTickets(tickets));
+            } else {
+                order.setTotalPrice(standingEventSection.getPrice());
+            }
+
+            order.setTickets(tickets);
+            orders.add(order);
+        }
+
+        orderRepository.saveAll(orders);
     }
 
     private List<GridCellDto> generateGridCellDtos(int startX, int endX, int startY, int endY) {

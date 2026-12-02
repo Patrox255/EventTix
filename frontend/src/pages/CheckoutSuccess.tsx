@@ -22,8 +22,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  userOrderCheckoutSuccessInfoDtoStatusEnum,
-  type UserOrderCheckoutSuccessInfoDto,
+  briefUserOrderDtoStatusEnum,
+  type BriefUserOrderDto,
 } from "@/generated/api/types";
 import {
   getOrderInfoBySessionIdAfterCheckout,
@@ -40,11 +40,7 @@ import { useAppSelector } from "@/store/redux";
 const POLL_INTERVAL_MS = 1500;
 const MAX_POLL_ATTEMPTS = 10;
 
-function OrderSummaryDetails({
-  order,
-}: {
-  order: UserOrderCheckoutSuccessInfoDto;
-}) {
+function OrderSummaryDetails({ order }: { order: BriefUserOrderDto }) {
   return (
     <div className="divide-y rounded-lg border bg-muted/30">
       <div className="flex items-center justify-between px-4 py-3 text-sm">
@@ -55,7 +51,8 @@ function OrderSummaryDetails({
         <span className="text-muted-foreground">Tickets</span>
         <span className="flex items-center gap-1.5 font-medium">
           <Ticket className="h-4 w-4 text-muted-foreground" />
-          {order.ticketsCount} {order.ticketsCount === 1 ? "ticket" : "tickets"}
+          {order.ticketsCount}{" "}
+          {order.ticketsCount === BigInt(1) ? "ticket" : "tickets"}
         </span>
       </div>
       <div className="flex items-center justify-between px-4 py-3 text-sm">
@@ -86,7 +83,7 @@ export default function CheckoutSuccess() {
     isFetching,
     error,
     refetch,
-  } = useQuery<UserOrderCheckoutSuccessInfoDto, tanstackBackendErrorType>({
+  } = useQuery<BriefUserOrderDto, tanstackBackendErrorType>({
     queryKey: getOrderCheckoutSuccessInfoQueryKey(sessionId),
     queryFn: async ({ signal }) => {
       const res = await getOrderInfoBySessionIdAfterCheckout(sessionId, signal);
@@ -97,8 +94,7 @@ export default function CheckoutSuccess() {
     retry: false,
     refetchInterval: (query) => {
       if (
-        query.state.data?.status ===
-          userOrderCheckoutSuccessInfoDtoStatusEnum.PENDING &&
+        query.state.data?.status === briefUserOrderDtoStatusEnum.PENDING &&
         pollCount < MAX_POLL_ATTEMPTS
       ) {
         return POLL_INTERVAL_MS;
@@ -108,7 +104,7 @@ export default function CheckoutSuccess() {
   });
 
   useEffect(() => {
-    if (order?.status === userOrderCheckoutSuccessInfoDtoStatusEnum.PAID) {
+    if (order?.status === briefUserOrderDtoStatusEnum.PAID) {
       // Refreshing cart content as the order has been successfully paid and the cart should be emptied.
       queryClient.invalidateQueries({ queryKey: [CART_QUERY_KEY_PREFIX] });
     }
@@ -186,10 +182,10 @@ export default function CheckoutSuccess() {
   }
 
   const isPollingTimedOut =
-    order.status === userOrderCheckoutSuccessInfoDtoStatusEnum.PENDING &&
+    order.status === briefUserOrderDtoStatusEnum.PENDING &&
     pollCount >= MAX_POLL_ATTEMPTS;
 
-  if (order.status === userOrderCheckoutSuccessInfoDtoStatusEnum.PENDING) {
+  if (order.status === briefUserOrderDtoStatusEnum.PENDING) {
     return (
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
@@ -242,7 +238,7 @@ export default function CheckoutSuccess() {
     );
   }
 
-  if (order.status === userOrderCheckoutSuccessInfoDtoStatusEnum.EXPIRED) {
+  if (order.status === briefUserOrderDtoStatusEnum.EXPIRED) {
     const formattedExpiry = formatDateTime(order.expiresAt);
     const expiryLabel =
       typeof formattedExpiry === "object"
@@ -282,7 +278,7 @@ export default function CheckoutSuccess() {
     );
   }
 
-  if (order.status === userOrderCheckoutSuccessInfoDtoStatusEnum.REFUNDED) {
+  if (order.status === briefUserOrderDtoStatusEnum.REFUNDED) {
     return (
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
@@ -309,7 +305,6 @@ export default function CheckoutSuccess() {
     );
   }
 
-  // TODO: link to order details page
   return (
     <Card className="w-full max-w-lg">
       <CardHeader className="text-center">
@@ -330,6 +325,15 @@ export default function CheckoutSuccess() {
       <CardFooter className="flex flex-wrap justify-end gap-3">
         <FunctionalButton onClick={() => navigate(`/${RoutePath.EVENTS}`)}>
           Browse Events
+        </FunctionalButton>
+        <FunctionalButton
+          onClick={() =>
+            navigate(
+              `/${RoutePath.ORDER_DETAILS.replace(":orderId", order.id)}`,
+            )
+          }
+        >
+          View Order Details
         </FunctionalButton>
       </CardFooter>
     </Card>

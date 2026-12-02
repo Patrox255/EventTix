@@ -497,7 +497,7 @@ function LocationSubdivisionInner({
     CreateLocationSectionSubdivisionRequest
   >({
     mutationFn: createLocationSectionSubdivision,
-    onSuccess: async (data, variables) => {
+    onSuccess: async (_, variables) => {
       toast.success("Subdivision created successfully");
       const curLocationData = client.getQueryData<ILocationDto>(
         getLocationByIdQueryKey(locationId),

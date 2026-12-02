@@ -1,6 +1,7 @@
 import type {
   IEventSearchFiltersSerialized,
   IGetOrderBillingDetailsListFiltersSerialized,
+  IGetOrdersFiltersSerialized,
   ILocationSearchFiltersSerialized,
 } from "./http";
 
@@ -46,4 +47,13 @@ export const getBillingDetailsByIdQueryKey = (id: string) => [
 export const getOrderCheckoutSuccessInfoQueryKey = (sessionId: string) => [
   "orderCheckoutSuccessInfo",
   sessionId,
+];
+export const ORDERS_LIST_BASE_QUERY_KEY = "ordersList";
+export const getOrdersQueryKey = (filters: IGetOrdersFiltersSerialized) => [
+  ORDERS_LIST_BASE_QUERY_KEY,
+  filters,
+];
+export const getOrderDetailsByIdQueryKey = (orderId: string) => [
+  "orderDetails",
+  orderId,
 ];

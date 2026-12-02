@@ -6,22 +6,13 @@ import { toast } from "sonner";
 import { Loader2, ShoppingCart } from "lucide-react";
 import FunctionalButton from "./FunctionalButton";
 import { RoutePath, router } from "@/main";
-// import { getDecodedUser } from "@/lib/jwtPayloadDecoder";
 import { useAppSelector } from "@/store/redux";
 import { useCart } from "@/hooks/cart/useCart";
 import { Badge } from "../ui/badge";
 import EventTixLogo from "./EventTixLogo";
 import ThemeToggle from "./ThemeToggle";
 
-// const USER_DATA_FETCH_STALE_TIME = 1000 * 60 * 5; // 5 minutes
-
 export default function Header() {
-  // const { data: curUser, isLoading } = useQuery({
-  //   queryKey: getAuthUserQueryKey(),
-  //   queryFn: ({ signal }) => getCurrentUserInfo(signal),
-  //   staleTime: USER_DATA_FETCH_STALE_TIME,
-  //   retry: false,
-  // });
   const curUser = useAppSelector((state) => state.AccessToken.userInfo);
   const { data: cartTickets } = useCart();
   const cartCount = cartTickets?.length ?? 0;
@@ -65,54 +56,47 @@ export default function Header() {
           >
             Browse events
           </FunctionalButton>
-          {
-            // isLoading ? (
-            //   <Loader />
-            // ) :
-            !curUser ? (
+          {!curUser ? (
+            <FunctionalButton
+              onClick={() => router.navigate("/login", { replace: true })}
+            >
+              Log in
+            </FunctionalButton>
+          ) : (
+            <article className="user-info flex flex-row justify-center items-center gap-4">
               <FunctionalButton
-                onClick={() => router.navigate("/login", { replace: true })}
+                variant="ghost"
+                size="icon"
+                className="relative"
+                aria-label={`Cart, ${cartCount} tickets`}
+                onClick={() => router.navigate("/cart")}
               >
-                Log in
+                <ShoppingCart className="h-5 w-5" />
+                {cartCount > 0 && (
+                  <Badge className="absolute -top-1 -right-1 h-5 min-w-5 justify-center rounded-full px-1 text-[10px]">
+                    {cartCount}
+                  </Badge>
+                )}
               </FunctionalButton>
-            ) : (
-              <article className="user-info flex flex-row justify-center items-center gap-4">
-                <FunctionalButton
-                  variant="ghost"
-                  size="icon"
-                  className="relative"
-                  aria-label={`Cart, ${cartCount} tickets`}
-                  onClick={() => router.navigate("/cart")}
-                >
-                  <ShoppingCart className="h-5 w-5" />
-                  {cartCount > 0 && (
-                    <Badge className="absolute -top-1 -right-1 h-5 min-w-5 justify-center rounded-full px-1 text-[10px]">
-                      {cartCount}
-                    </Badge>
-                  )}
-                </FunctionalButton>
-                <FunctionalButton
-                  variant="ghost"
-                  onClick={() =>
-                    router.navigate(`/${RoutePath.BILLING_DETAILS}`)
-                  }
-                  className="font-semibold text-base px-2"
-                >
-                  {curUser.username}
-                </FunctionalButton>
-                <FunctionalButton
-                  onClick={() => logoutMutation()}
-                  disabled={isPending}
-                >
-                  {isPending ? (
-                    <Loader2 className="animate-spin h-4 w-4" />
-                  ) : (
-                    "Log out"
-                  )}
-                </FunctionalButton>
-              </article>
-            )
-          }
+              <FunctionalButton
+                variant="ghost"
+                onClick={() => router.navigate(`/${RoutePath.PROFILE}`)}
+                className="font-semibold text-base px-2"
+              >
+                {curUser.username}
+              </FunctionalButton>
+              <FunctionalButton
+                onClick={() => logoutMutation()}
+                disabled={isPending}
+              >
+                {isPending ? (
+                  <Loader2 className="animate-spin h-4 w-4" />
+                ) : (
+                  "Log out"
+                )}
+              </FunctionalButton>
+            </article>
+          )}
         </nav>
       </div>
     </header>

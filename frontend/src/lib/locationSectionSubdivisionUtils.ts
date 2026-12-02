@@ -25,7 +25,10 @@ import {
 import { produce } from "immer";
 import zod from "zod";
 import { toast } from "sonner";
-import { type CreateLocationSectionSubdivisionRequest } from "@/generated/api/types";
+import {
+  type CreateSeatRequest,
+  type CreateLocationSectionSubdivisionRequest,
+} from "@/generated/api/types";
 
 export type handleUpdateSectionFn = (
   field:
@@ -560,12 +563,17 @@ export const createdSubdivisionToCreateLocationSectionSubdivisionRequest = (
     gridDefinition: section.gridDefinition,
     name: section.name,
     color: section.color,
-    seatRequests: section.seats.map((seat) => ({
+    seatRequests: section.seats.map<CreateSeatRequest>((seat) => ({
       coordinateX: seat.coordinateX,
       coordinateY: seat.coordinateY,
       seatNumber: seat.seatNumber,
+      seatedSectionId: BigInt(section.id),
     })),
+    locationSectionSubdivisionId: BigInt(subdivision.id),
   })),
-  standingSectionRequests: subdivision.standingSections,
+  standingSectionRequests: subdivision.standingSections.map((section) => ({
+    ...section,
+    locationSectionSubdivisionId: BigInt(subdivision.id),
+  })),
   locationId,
 });

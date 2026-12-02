@@ -3,23 +3,23 @@
 * Do not edit manually.
 */
 
-export const userOrderCheckoutSuccessInfoDtoStatusEnum = {
+export const briefUserOrderDtoStatusEnum = {
     PENDING: "PENDING",
     PAID: "PAID",
     EXPIRED: "EXPIRED",
     REFUNDED: "REFUNDED"
 } as const;
 
-export type UserOrderCheckoutSuccessInfoDtoStatusEnumKey = (typeof userOrderCheckoutSuccessInfoDtoStatusEnum)[keyof typeof userOrderCheckoutSuccessInfoDtoStatusEnum];
+export type BriefUserOrderDtoStatusEnumKey = (typeof briefUserOrderDtoStatusEnum)[keyof typeof briefUserOrderDtoStatusEnum];
 
-export type UserOrderCheckoutSuccessInfoDto = {
+export type BriefUserOrderDto = {
     /**
      * @description
      * Format: `uuid`
      * @type string
     */
     id: string;
-    status: UserOrderCheckoutSuccessInfoDtoStatusEnumKey;
+    status: BriefUserOrderDtoStatusEnumKey;
     totalPrice: number;
     paymentProvider: "STRIPE";
     /**
@@ -31,8 +31,8 @@ export type UserOrderCheckoutSuccessInfoDto = {
     userOrderNumber: string;
     /**
      * @description
-     * Format: `int32`
+     * Format: `int64`
      * @type integer
     */
-    ticketsCount: number;
+    ticketsCount: bigint;
 };

@@ -1,12 +1,13 @@
 package com.eventtix.order.entities;
 
+import com.eventtix.orderBillingDetails.entities.OrderBillingDetailsSnapshot;
 import com.eventtix.payment.PaymentProviderType;
 import com.eventtix.ticket.entities.Ticket;
-import com.eventtix.orderBillingDetails.entities.OrderBillingDetailsSnapshot;
 import com.eventtix.user.entities.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -56,4 +57,12 @@ public class Order {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Ticket> tickets;
+
+    // Basically this field is utilized when fetching a paged list of orders for a user. Instead of an approach with
+    // @EntityGraph we can use this field for the pagination to be correctly applied instead of fetching all orders
+    // and managing the pagination in memory.
+    @Formula("""
+                SELECT COUNT(t.id) FROM ticket t WHERE t.order_id = id
+            """)
+    private Long ticketsCount;
 }

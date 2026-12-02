@@ -4,10 +4,10 @@
 */
 
 import * as z from 'zod'
-import { userOrderCheckoutSuccessInfoDtoSchema } from './userOrderCheckoutSuccessInfoDtoSchema'
+import { briefUserOrderDtoSchema } from './briefUserOrderDtoSchema'
 
 export const getOrderInfoBySessionIdAfterCheckoutPathSessionIdSchema = z.string()
 
-export const getOrderInfoBySessionIdAfterCheckoutStatus200Schema = userOrderCheckoutSuccessInfoDtoSchema
+export const getOrderInfoBySessionIdAfterCheckoutStatus200Schema = briefUserOrderDtoSchema
 
 export const getOrderInfoBySessionIdAfterCheckoutResponseSchema = getOrderInfoBySessionIdAfterCheckoutStatus200Schema

@@ -15,10 +15,11 @@ import Location from "./pages/Location.tsx";
 import Events from "./pages/Events.tsx";
 import EventPage from "./pages/Event.tsx";
 import Cart from "./pages/Cart.tsx";
-import BillingDetails from "./components/billing-details/BillingDetails.tsx";
 import BillingDetailsEdit from "./components/billing-details/BillingDetailsEdit.tsx";
 import Checkout from "./pages/Checkout.tsx";
 import CheckoutSuccess from "./pages/CheckoutSuccess.tsx";
+import Profile from "./pages/Profile.tsx";
+import OrderDetails from "./pages/OrderDetails.tsx";
 
 export const RoutePath = {
   LOGIN: "login",
@@ -27,11 +28,12 @@ export const RoutePath = {
   EVENTS: "events",
   EVENT: "events/:eventId",
   CART: "cart",
-  BILLING_DETAILS: "profile/billing",
   BILLING_DETAILS_NEW: "profile/billing/new",
   BILLING_DETAILS_EDIT: "profile/billing/:id/edit",
   CHECKOUT: "checkout",
   CHECKOUT_SUCCESS: "checkout/success",
+  PROFILE: "profile",
+  ORDER_DETAILS: "profile/orders/:orderId",
 };
 export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath];
 
@@ -70,8 +72,8 @@ export const router = createBrowserRouter([
         element: <Cart />,
       },
       {
-        path: RoutePath.BILLING_DETAILS,
-        element: <BillingDetails />,
+        path: RoutePath.PROFILE,
+        element: <Profile />,
       },
       {
         path: RoutePath.BILLING_DETAILS_NEW,
@@ -88,6 +90,10 @@ export const router = createBrowserRouter([
       {
         path: RoutePath.CHECKOUT_SUCCESS,
         element: <CheckoutSuccess />,
+      },
+      {
+        path: RoutePath.ORDER_DETAILS,
+        element: <OrderDetails />,
       },
     ],
   },

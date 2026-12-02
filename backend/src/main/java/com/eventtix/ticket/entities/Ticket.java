@@ -2,6 +2,7 @@ package com.eventtix.ticket.entities;
 
 import com.eventtix.event.entities.Event;
 import com.eventtix.generic.Money;
+import com.eventtix.locationSectionSubdivision.SectionType;
 import com.eventtix.locationSectionSubdivision.entities.Seat;
 import com.eventtix.locationSectionSubdivision.entities.StandingSection;
 import com.eventtix.order.entities.Order;
@@ -77,5 +78,13 @@ public class Ticket {
         return tickets.stream()
                 .map(t -> t.getEffectivePrice().amount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public SectionType getSectionType() {
+        return seat != null ? SectionType.SEATED : SectionType.STANDING;
+    }
+
+    public String getSectionName() {
+        return seat != null ? seat.getSeatedSection().getName() : standingSection.getName();
     }
 }

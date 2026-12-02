@@ -241,3 +241,12 @@ export function calculateCellSize(
 
   return Math.max(MIN_CELL_SIZE, Math.floor(availableWidth / gridWidth));
 }
+
+export const deserializeEnumStable = <T extends Record<string, string>>(
+  str: string | null,
+  enumObj: T,
+): T[keyof T] | undefined => {
+  if (!str) return undefined;
+  const enumValues = Object.values(enumObj);
+  return enumValues.includes(str) ? (str as T[keyof T]) : undefined;
+};

@@ -12,6 +12,7 @@ public class OrderHttpSecurity implements HttpSecurityCustomizer {
     public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
         registry
                 .requestMatchers(HttpMethod.POST, "/orders/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/orders/by-session/**").authenticated();
+                .requestMatchers(HttpMethod.GET, "/orders").authenticated()
+                .requestMatchers(HttpMethod.GET, "/orders/**").authenticated();
     }
 }

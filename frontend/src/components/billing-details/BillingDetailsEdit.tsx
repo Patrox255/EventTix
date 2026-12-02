@@ -22,11 +22,13 @@ import { toast } from "sonner";
 import { RoutePath } from "@/main";
 import OrderBillingDetailsForm from "./OrderBillingDetailsForm";
 import type { CreateOrderBillingDetailsRequest } from "@/generated/api/types";
+import { PROFILE_TAB_ENTRY_NAME, ProfileTab } from "@/pages/Profile";
 
 export default function BillingDetailsEdit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = !!id;
+  const billingTabUrl = `/${RoutePath.PROFILE}?${PROFILE_TAB_ENTRY_NAME}=${ProfileTab.BILLING}`;
 
   const { data, isLoading } = useQuery({
     queryKey: getBillingDetailsByIdQueryKey(id!),
@@ -45,7 +47,7 @@ export default function BillingDetailsEdit() {
       client.invalidateQueries({
         queryKey: [BILLING_DETAILS_LIST_BASE_QUERY_KEY],
       });
-      navigate(`/${RoutePath.BILLING_DETAILS}`);
+      navigate(billingTabUrl);
     },
     meta: {
       showToastError: true,
@@ -68,7 +70,7 @@ export default function BillingDetailsEdit() {
       client.invalidateQueries({
         queryKey: getBillingDetailsByIdQueryKey(id!),
       });
-      navigate(`/${RoutePath.BILLING_DETAILS}`);
+      navigate(billingTabUrl);
     },
     meta: {
       showToastError: true,
@@ -98,7 +100,7 @@ export default function BillingDetailsEdit() {
     <div className="w-full max-w-3xl mx-auto space-y-4">
       <FunctionalButton
         variant="ghost"
-        onClick={() => navigate(`/${RoutePath.BILLING_DETAILS}`)}
+        onClick={() => navigate(billingTabUrl)}
         className="-ml-4"
       >
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Billing

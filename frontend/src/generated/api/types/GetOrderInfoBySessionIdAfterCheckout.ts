@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { UserOrderCheckoutSuccessInfoDto } from './UserOrderCheckoutSuccessInfoDto'
+import type { BriefUserOrderDto } from './BriefUserOrderDto'
 
 export type GetOrderInfoBySessionIdAfterCheckoutPath = {
     sessionId: string;
 };
 
-export type GetOrderInfoBySessionIdAfterCheckoutStatus200 = UserOrderCheckoutSuccessInfoDto;
+export type GetOrderInfoBySessionIdAfterCheckoutStatus200 = BriefUserOrderDto;
 
 export type GetOrderInfoBySessionIdAfterCheckoutOptions = {
     body?: never;

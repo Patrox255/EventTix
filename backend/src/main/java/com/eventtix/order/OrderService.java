@@ -2,9 +2,9 @@ package com.eventtix.order;
 
 import com.eventtix.event.EventService;
 import com.eventtix.event.entities.EventSection;
-import com.eventtix.order.dtos.CheckoutResponse;
-import com.eventtix.order.dtos.CreateOrderRequest;
-import com.eventtix.order.dtos.UserOrderCheckoutSuccessInfoDto;
+import com.eventtix.generic.PageableHelper;
+import com.eventtix.generic.dtos.PageableResponse;
+import com.eventtix.order.dtos.*;
 import com.eventtix.order.entities.Order;
 import com.eventtix.order.entities.OrderStatus;
 import com.eventtix.order.entities.OrderStatusEnum;
@@ -34,6 +34,8 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -235,7 +237,7 @@ public class OrderService {
         closeOrderAsExpired(order);
     }
 
-    public UserOrderCheckoutSuccessInfoDto getOrderInfoBySessionIdAfterCheckout(String sessionId) {
+    public BriefUserOrderDto getOrderInfoBySessionIdAfterCheckout(String sessionId) {
         var order = orderRepository.findByPaymentSessionId(sessionId).orElseThrow(() -> new OrderNotFoundException(
                 OrderNotFoundException.LOOKUP_TYPE.BY_PAYMENT_SESSION_ID, sessionId
         ));
@@ -246,7 +248,41 @@ public class OrderService {
             );
         }
 
-        return orderMapper.toUserOrderCheckoutSuccessInfoDto(order);
+        return orderMapper.toBriefUserOrderDto(order);
+    }
+
+    public PageableResponse<BriefUserOrderDto> getOrders(GetOrdersRequest getOrdersRequest, Pageable pageable) {
+        var authData = authService.getAuthUserDetails();
+        if (authData == null) {
+            throw new CouldNotFindRelatedUserEntityUponAuthException();
+        }
+
+        Specification<Order> spec = (root, query, cb) -> cb.conjunction();
+        spec = spec.and(OrderSpec.hasMaxTicketsCount(getOrdersRequest.getMaxTicketsCount()));
+        spec = spec.and(OrderSpec.hasMinTicketsCount(getOrdersRequest.getMinTicketsCount()));
+        spec = spec.and(OrderSpec.hasMaxTotalPrice(getOrdersRequest.getMaxTotalPrice()));
+        spec = spec.and(OrderSpec.hasMinTotalPrice(getOrdersRequest.getMinTotalPrice()));
+        spec = spec.and(OrderSpec.hasOrderStatus(getOrdersRequest.getOrderStatus()));
+        spec = spec.and(OrderSpec.hasUserId(authData.getId()));
+        spec = spec.and(OrderSpec.hasUserOrderNumber(getOrdersRequest.getUserOrderNumber()));
+
+        var ordersPage = orderRepository.findAll(spec, pageable);
+        return PageableHelper.toPageableResponse(ordersPage.map(
+                orderMapper::toBriefUserOrderDto
+        ));
+    }
+
+    public UserOrderDetailsDto getUserOrderDetailsById(UUID id) {
+        var authData = authService.getAuthUserDetails();
+        if (authData == null) {
+            throw new CouldNotFindRelatedUserEntityUponAuthException();
+        }
+
+        var order = orderRepository.findByIdAndUserId(id, authData.getId()).orElseThrow(() -> new OrderNotFoundException(
+                OrderNotFoundException.LOOKUP_TYPE.BY_ID, id.toString()
+        ));
+
+        return orderMapper.toUserOrderDetailsDto(order);
     }
 
     private void closeOrderAsExpired(Order order) {

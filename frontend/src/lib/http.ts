@@ -13,6 +13,7 @@ import type {
   ILocationSectionSubdivisionDto,
 } from "./zodValidationSchemas";
 import type {
+  BriefUserOrderDto,
   CheckoutRequest,
   CheckoutResponse,
   CreateLocationSectionSubdivisionRequest,
@@ -23,7 +24,7 @@ import type {
   OrderBillingDetailsDto,
   OrderBillingDetailsListItemDto,
   TicketDto,
-  UserOrderCheckoutSuccessInfoDto,
+  UserOrderDetailsDto,
 } from "@/generated/api/types";
 import { serializeNumberStable } from "@/hooks/useManageDebouncedAndSavedVal";
 
@@ -334,8 +335,43 @@ export const getOrderInfoBySessionIdAfterCheckout = async (
   sessionId: string,
   signal: AbortSignal,
 ) => {
-  const res = await api.get<UserOrderCheckoutSuccessInfoDto>(
+  const res = await api.get<BriefUserOrderDto>(
     `/orders/by-session/${encodeURIComponent(sessionId)}`,
+    { signal },
+  );
+  return res.data;
+};
+
+export interface IGetOrdersFiltersSerialized
+  extends Record<string, string>, IPageableResourceSearchFiltersSerializedBase {
+  orderStatus: searchFilterSerializedType;
+  minTotalPrice: searchFilterSerializedType;
+  maxTotalPrice: searchFilterSerializedType;
+  userOrderNumber: searchFilterSerializedType;
+  minTicketsCount: searchFilterSerializedType;
+  maxTicketsCount: searchFilterSerializedType;
+}
+
+export type IGetOrdersResult = PageableResponse<BriefUserOrderDto>;
+
+export const getOrders = async ({
+  filters,
+  signal,
+}: {
+  filters: IGetOrdersFiltersSerialized;
+  signal: AbortSignal;
+}) => {
+  const params = createSearchParams(filters);
+  const res = await api.get<IGetOrdersResult>("/orders", { params, signal });
+  return res.data;
+};
+
+export const getOrderDetailsById = async (
+  orderId: string,
+  signal: AbortSignal,
+) => {
+  const res = await api.get<UserOrderDetailsDto>(
+    `/orders/${encodeURIComponent(orderId)}`,
     { signal },
   );
   return res.data;

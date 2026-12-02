@@ -5,12 +5,12 @@
 
 import * as z from 'zod'
 
-export const userOrderCheckoutSuccessInfoDtoSchema = z.object({
+export const briefUserOrderDtoSchema = z.object({
   id: z.uuid(),
   status: z.enum(['PENDING', 'PAID', 'EXPIRED', 'REFUNDED']),
   totalPrice: z.number(),
   paymentProvider: z.enum(['STRIPE']),
   expiresAt: z.iso.datetime(),
   userOrderNumber: z.string(),
-  ticketsCount: z.int32(),
+  ticketsCount: z.coerce.bigint(),
 })
