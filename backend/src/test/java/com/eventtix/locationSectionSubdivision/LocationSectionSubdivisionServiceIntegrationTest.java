@@ -1,32 +1,26 @@
 package com.eventtix.locationSectionSubdivision;
 
-import com.eventtix.locationSectionSubdivision.exceptions.GridSizeExceededException;
+import com.eventtix.IntegrationTest;
 import com.eventtix.location.LocationRepository;
 import com.eventtix.location.entities.Location;
 import com.eventtix.locationSectionSubdivision.dtos.*;
 import com.eventtix.locationSectionSubdivision.entities.GridDefinition;
+import com.eventtix.locationSectionSubdivision.exceptions.GridSizeExceededException;
 import com.eventtix.user.UserService;
 import com.eventtix.user.dtos.RegisterUserRequest;
 import com.eventtix.user.entities.User;
-import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@Transactional
+@IntegrationTest
 class LocationSectionSubdivisionServiceIntegrationTest {
-    @Autowired
     private LocationSectionSubdivisionService locationSectionSubdivisionService;
-    @Autowired
     private LocationRepository locationRepository;
-    @Autowired
     private UserService userService;
 
     private UUID existingLocationId;
@@ -87,7 +81,7 @@ class LocationSectionSubdivisionServiceIntegrationTest {
         request.setGridDefinition(new GridDefinitionDto(10, 10));
         CreateSeatedSectionRequest seatedSectionRequest = new CreateSeatedSectionRequest();
         seatedSectionRequest.setName("Sample Standing Section");
-        seatedSectionRequest.setGridDefinition(new GridDefinitionDto(5,5));
+        seatedSectionRequest.setGridDefinition(new GridDefinitionDto(5, 5));
         seatedSectionRequest.setColor("#FF5733");
 
         // X coordinate of 15 exceeds grid definition's width
@@ -111,13 +105,13 @@ class LocationSectionSubdivisionServiceIntegrationTest {
         CreateStandingSectionRequest standingSectionRequest = new CreateStandingSectionRequest();
         standingSectionRequest.setName("Sample Standing Section");
         standingSectionRequest.setMaxCapacity(500);
-        standingSectionRequest.setGridCells(List.of(new GridCellDto(5,5), new GridCellDto(6,5),  new GridCellDto(7,5)));
+        standingSectionRequest.setGridCells(List.of(new GridCellDto(5, 5), new GridCellDto(6, 5), new GridCellDto(7, 5)));
         standingSectionRequest.setColor("#FF5733");
 
         CreateStandingSectionRequest overlappingSectionRequest = new CreateStandingSectionRequest();
         overlappingSectionRequest.setName("Sample Overlapping Standing Section");
         overlappingSectionRequest.setMaxCapacity(500);
-        overlappingSectionRequest.setGridCells(List.of(new GridCellDto(7,5),  new GridCellDto(8,5)));
+        overlappingSectionRequest.setGridCells(List.of(new GridCellDto(7, 5), new GridCellDto(8, 5)));
         overlappingSectionRequest.setColor("#FF5733");
 
         request.setStandingSectionRequests(List.of(overlappingSectionRequest, standingSectionRequest));

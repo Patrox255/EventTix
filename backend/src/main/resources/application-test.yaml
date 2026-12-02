@@ -6,3 +6,6 @@ spring:
       cookie: refresh_token
     accessToken:
       expiration: 1
+  stripe:
+    secret-key: sk_test_dummy
+    webhook-secret: whsec_test_dummy
