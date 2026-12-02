@@ -625,6 +625,9 @@ public class OrderCheckoutIntegrationTest extends TicketingIntegrationTestBase {
         var sessionId = sessionIdOf(response.getOrderId());
         when(paymentProvider.getSessionOutcome(sessionId)).thenReturn(Optional.of(PaymentEventType.PAID));
 
+        // forces to load the order from the database again, therefore utilizing the Formula for ticketsCount
+        flushAndClear();
+
         getSuccessInfoAs(user1, sessionId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAID"))

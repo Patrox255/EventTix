@@ -9,6 +9,7 @@ import com.eventtix.locationSectionSubdivision.exceptions.GridSizeExceededExcept
 import com.eventtix.user.UserService;
 import com.eventtix.user.dtos.RegisterUserRequest;
 import com.eventtix.user.entities.User;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,10 +19,11 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @IntegrationTest
+@RequiredArgsConstructor
 class LocationSectionSubdivisionServiceIntegrationTest {
-    private LocationSectionSubdivisionService locationSectionSubdivisionService;
-    private LocationRepository locationRepository;
-    private UserService userService;
+    private final LocationSectionSubdivisionService locationSectionSubdivisionService;
+    private final LocationRepository locationRepository;
+    private final UserService userService;
 
     private UUID existingLocationId;
     private User sampleCreator;
